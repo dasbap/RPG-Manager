@@ -61,6 +61,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
+| `deploy_cloudflare_local` | Déploie le Worker Cloudflare depuis la machine locale après confirmation explicite |
 | `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
 | `run_powershell_sandbox` | Console à syntaxe PowerShell limitée, adossée au même exécuteur sécurisé |
 | `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |
@@ -78,6 +79,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les lectures sont limitées à 200 Ko par fichier.
 - Les écritures sont refusées sur `main`, `master`, `prod` et `production`.
 - Les commandes shell arbitraires ne sont pas exposées.
+- `deploy_cloudflare_local` est une action dédiée : elle n'accepte aucun argument de commande ou chemin fourni par l'appelant, exige `confirm: true`, la branche `main` et un dépôt propre. Elle charge uniquement les variables Cloudflare depuis les fichiers `.env` autorisés, sans jamais retourner leur contenu.
 - `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
 - Les commandes sont lancées sans shell avec des arguments séparés ; seul le shim npm Windows utilise un shell avec des arguments fixes issus de la liste blanche, jamais du texte utilisateur.
 - Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
@@ -91,6 +93,30 @@ Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable 
 ## Déploiement du tunnel local
 
 La procédure d'installation, de configuration, de diagnostic et de démarrage du tunnel utilisé pour connecter RPG Manager Local est documentée dans [`skills/rpg-manager-local-tunnel/SKILL.md`](skills/rpg-manager-local-tunnel/SKILL.md).
+
+## Déploiement Cloudflare local
+
+L'outil MCP `deploy_cloudflare_local` déploie le Worker défini dans `server/` sur le compte Cloudflare configuré localement.
+
+Variables attendues :
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Le serveur recherche les fichiers suivants, sans en afficher le contenu :
+- `.env` à la racine du dépôt
+- `.env.local` à la racine du dépôt
+- `server/.env`
+- `server/.env.local`
+
+L'outil refuse le déploiement si les variables sont absentes, si la branche active n'est pas `main), ou si le dépôt contient des modifications non commitées. Il lance uniquement `npm run deploy` dans `server/`, avec un délai maximal de trois minutes. Les valeurs des variables sensibles sont masquées dans les sorties retournées.
+
+Exemple d'appel MCP :
+
+```json
+{"confirm":true}
+```
+
+Le fichier `.env` doit rester ignoré par Git. Ne jamais copier ses valeurs dans une conversation ou dans un fichier versionné.
 
 ## Suivi des workflows GitHub Actions
 
