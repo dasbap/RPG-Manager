@@ -79,17 +79,17 @@ export async function getSandboxTaskStatus(root, id) {
   return readTask(taskDirectory(root), id);
 }
 
-export async function waitForSandboxTask(root, id, { timeoutSeconds = 60, pollIntervalMs = 1000, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+export async function waitForSandboxTask(root, id, { timeoutSeconds = 60, pollIntervalMs = 1000, now = Date.now, sleep = ms => new Promise(resolve => setTimeout(resolve, ms)), fetchStatus = taskId => getSandboxTaskStatus(root, taskId) } = {}) {
   if (!Number.isInteger(timeoutSeconds) || timeoutSeconds < 1 || timeoutSeconds > 300) {
     throw new Error("Le timeout doit être compris entre 1 et 300 secondes.");
   }
   const deadline = now() + timeoutSeconds * 1000;
-  let current = await getSandboxTaskStatus(root, id);
+  let current = await fetchStatus(id);
   while (["pending", "running"].includes(current.status)) {
     const remaining = deadline - now();
     if (remaining <= 0) break;
     await sleep(Math.min(pollIntervalMs, remaining));
-    current = await getSandboxTaskStatus(root, id);
+    current = await fetchStatus(id);
   }
   const timedOut = ["pending", "running"].includes(current.status);
   return {
