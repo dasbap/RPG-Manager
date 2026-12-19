@@ -128,6 +128,8 @@ describe("deployCloudflareLocal", () => {
     await writeFile(path.join(binDirectory, "npm.cmd"), "@echo off\r\necho shim %*\r\n");
     const result = await deployCloudflareLocal({
       ...paths,
+      currentBranch: async () => "main",
+      git: async () => "",
       baseEnv: {
         PATH: binDirectory + ";" + process.env.PATH,
         CLOUDFLARE_API_TOKEN: token,
