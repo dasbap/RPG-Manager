@@ -69,6 +69,7 @@ async function collectFiles(directory, relative, output = []) {
 }
 
 export async function executeSafeCommand({ root, command, arguments: args = [], working_directory = "." }) {
+  root = await realpath(root);
   const normalized = validateSafeCommand(command, args);
   const cwdRelative = safeRelative(working_directory);
   const cwd = cwdRelative ? (await resolveExisting(root, cwdRelative, "directory")).absolute : root;
