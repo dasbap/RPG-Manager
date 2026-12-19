@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, realpath, stat } from "node:fs/promises";
+import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { isSafeRelativePath, isWithinRoot, validateSafeCommand } from "./security.js";
 
@@ -24,6 +24,11 @@ async function resolveExisting(root, relativePath, expectedType) {
   const relative = safeRelative(relativePath);
   const candidate = path.resolve(root, relative);
   if (!isWithinRoot(root, candidate)) throw new Error("Le chemin sort du dossier autorisé.");
+  let cursor = root;
+  for (const segment of relative ? relative.split(path.sep) : []) {
+    cursor = path.join(cursor, segment);
+    if ((await lstat(cursor)).isSymbolicLink()) throw new Error("Les liens symboliques ne sont pas accessibles.");
+  }
   const resolved = await realpath(candidate);
   if (!isWithinRoot(root, resolved)) throw new Error("Le chemin réel sort du dossier autorisé.");
   const info = await stat(resolved);
