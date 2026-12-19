@@ -28,3 +28,7 @@ La création et la modification du contenu du jeu (PNJ, quêtes, économie, obje
 
 - Jeu : [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG)
 - Plugin : [dasbap/RPG-Manager](https://github.com/dasbap/RPG-Manager)
+
+## Serveur MCP
+
+Le serveur MCP distant destiné à donner au plugin des outils GitHub est implémenté dans [server/](server/README.md). Il cible exclusivement `dasbap/jeux_RPG`, utilise Cloudflare Workers et MCP Streamable HTTP, et protège les accès par bearer token. Il n'est pas encore déployé ni connecté au plugin : cette étape nécessite les secrets Cloudflare et GitHub du propriétaire.
