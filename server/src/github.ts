@@ -1,7 +1,6 @@
 import { encodeGitHubPath, isSafeRepositoryPath, isValidRepository } from "./security";
 
 export interface Env {
-  MCP_ACCESS_TOKEN: string;
   GITHUB_TOKEN: string;
   GITHUB_REPOSITORY: string;
 }
