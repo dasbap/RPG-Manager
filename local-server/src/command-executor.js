@@ -145,7 +145,7 @@ export async function executeSafeCommand({ root, command, arguments: args = [], 
     const npmArgs = versionOnly ? ["--version"] : args[0] === "test" ? ["test"] : ["run", args[1]];
     if (!versionOnly) {
       const scripts = {
-        "local-server": { test: "node --test", typecheck: "node --check src/index.js && node --check src/security.js && node --check src/command-executor.js" },
+        "local-server": { test: "node --test", typecheck: "node --check src/index.js && node --check src/security.js && node --check src/command-executor.js && node --check src/workflow-monitor.js && node --check src/sandbox-task-manager.js && node --check src/sandbox-task-runner.js" },
         server: { test: "vitest run", typecheck: "tsc --noEmit" }
       };
       const packageJson = JSON.parse(await readFile(path.join(cwd, "package.json"), "utf8"));
