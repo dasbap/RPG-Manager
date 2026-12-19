@@ -279,7 +279,7 @@ test("workspace test runner routes Node and pytest suites with confined working 
     assert.equal(pluginResult.success, true);
     assert.equal(calls[1].command, "npm");
     assert.deepEqual(calls[1].args, ["run", "typecheck"]);
-    assert.equal(calls[1].options.cwd, path.join(f.pluginRoot, "local-server"));
+    assert.equal(calls[1].options.cwd, await realpath(path.join(f.pluginRoot, "local-server")));
   } finally {
     await f.cleanup();
   }
