@@ -228,6 +228,70 @@ server.registerTool("run_local_tests", {
   return textResult({ target, suite, success: true, stdout: stdout.slice(-30000), stderr: stderr.slice(-10000) });
 });
 
+server.registerTool("deploy_cloudflare_local", {
+  description: "Déploie localement le Worker Cloudflare du dépôt RPG Manager. Charge les variables Cloudflare depuis les fichiers .env locaux sans les afficher. Exige confirm: true, la branche main et un dépôt propre.",
+  inputSchema: {
+    confirm: z.literal(true)
+  }
+}, async () => {
+  const branch = await currentBranch();
+  if (branch !== "main") {
+    throw new Error("Déploiement refusé : la branche locale doit être main.");
+  }
+  const status = await git(["status", "--porcelain"]);
+  if (status) {
+    throw new Error("Déploiement refusé : le dépôt local doit être propre.");
+  }
+  const serverDirectory = await ensureInsideRoot(path.join(root, "server"));
+  const envFiles = [
+    path.join(root, ".env"),
+    path.join(root, ".env.local"),
+    path.join(serverDirectory, ".env"),
+    path.join(serverDirectory, ".env.local")
+  ];
+  for (const envFile of envFiles) {
+    try {
+      const info = await stat(envFile);
+      if (info.isFile()) process.loadEnvFile(envFile);
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw new Error("Impossible de charger la configuration locale Cloudflare.");
+    }
+  }
+  if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) {
+    throw new Error("Variables Cloudflare manquantes. Vérifie CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID dans un fichier .env local.");
+  }
+  const secretValues = Object.entries(process.env)
+    .filter(([name, value]) => value && /TOKEN|SECRET|PASSWORD|PRIVATE|ACCOUNT_ID|API_KEY/i.test(name))
+    .map(([, value]) => value)
+    .filter((value) => value.length > 3);
+  const redact = (value) => secretValues.reduce((output, secret) => output.split(secret).join("[REDACTED]"), value);
+  try {
+    const { stdout, stderr } = await execFileAsync("npm", ["run", "deploy"], {
+      cwd: serverDirectory,
+      env: process.env,
+      windowsHide: true,
+      timeout: 180000,
+      maxBuffer: 2 * 1024 * 1024
+    });
+    return textResult({
+      deployed: true,
+      target: "Cloudflare Worker",
+      branch,
+      stdout: redact(stdout).slice(-20000),
+      stderr: redact(stderr).slice(-10000)
+    });
+  } catch (error) {
+    return textResult({
+      deployed: false,
+      target: "Cloudflare Worker",
+      branch,
+      code: error?.code ?? null,
+      stdout: redact(String(error?.stdout ?? "")).slice(-20000),
+      stderr: redact(String(error?.stderr ?? error?.message ?? "Échec du déploiement.")).slice(-10000)
+    });
+  }
+});
+
 server.registerTool("execute_local_command", {
   description: "Exécute une commande locale de la liste blanche. Syntaxe PowerShell limitée : navigation, lecture, recherche, Git, versions Node/npm et tests autorisés. Aucun shell ni script arbitraire.",
   inputSchema: {
