@@ -60,7 +60,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `write_local_file` | Crée ou modifie un fichier |
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
-| `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
+| `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |\n| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
 
 ## Sécurité et limites
 
