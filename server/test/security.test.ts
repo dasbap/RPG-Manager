@@ -13,6 +13,8 @@ describe("repository validation", () => {
     expect(isSafeRepositoryPath("../secrets.txt")).toBe(false);
     expect(isSafeRepositoryPath("src/../../secrets.txt")).toBe(false);
     expect(isSafeRepositoryPath(".env")).toBe(false);
+    expect(isSafeRepositoryPath("config/.env.production")).toBe(false);
+    expect(isSafeRepositoryPath("server/.dev.vars")).toBe(false);
     expect(isSafeRepositoryPath("config/private.pem")).toBe(false);
     expect(isSafeRepositoryPath("server/.dev.vars")).toBe(false);
   });
