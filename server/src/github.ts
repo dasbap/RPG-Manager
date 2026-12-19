@@ -99,7 +99,7 @@ export function encodeBase64(value: string): string {
 
 
 export async function deleteRepositoryBranch(env: Env, branch: string, repository = getRepository(env)): Promise<{ repository: string; branch: string; deleted: true; open_pull_requests: 0 }> {
-  const allowedRepositories = new Set([getRepository(env), "dasbap/RPG-Manager", "dasbap/jeux_RPG"]);
+  const allowedRepositories = new Set(["dasbap/RPG-Manager", "dasbap/jeux_RPG"]);
   if (!allowedRepositories.has(repository)) {
     throw new Error("The requested repository is not allowed for branch deletion.");
   }
