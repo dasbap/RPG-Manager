@@ -1,14 +1,16 @@
 import { AuthorizationError } from "@cloudflare/workers-oauth-provider";
 
+type ParsedAuthRequest = { scope: string[] };
+
 type OAuthApi = {
-  parseAuthRequest(request: Request): Promise<unknown>;
-  describeConsent(request: unknown): Promise<{ clientName: string; clientDomain?: string; redirectHost: string; redirectIsLoopback: boolean; scope: string[] }>;
-  beginConsent(request: unknown): Promise<{ handle: string; headers: Headers }>;
-  approveConsent(request: Request, handle: string, options?: { scope?: string[] }): Promise<{ request: { scope: string[] }; headers: Headers }>;
+  parseAuthRequest(request: Request): Promise<ParsedAuthRequest>;
+  describeConsent(request: ParsedAuthRequest): Promise<{ clientName: string; clientDomain?: string; redirectHost: string; redirectIsLoopback: boolean; scope: string[] }>;
+  beginConsent(request: ParsedAuthRequest): Promise<{ handle: string; headers: Headers }>;
+  approveConsent(request: Request, handle: string): Promise<{ request: ParsedAuthRequest; headers: Headers }>;
   denyConsent(request: Request, handle: string): Promise<{ headers: Headers }>;
-  beginUpstream(request: unknown, options: { data: { verifier: string }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
-  finishUpstream<T>(request: Request): Promise<{ request: unknown; data: T; headers: Headers }>;
-  completeAuthorization(input: { request: unknown; userId: string; metadata: Record<string, never>; scope: string[]; props: { login: string; githubUserId: string } }): Promise<{ redirectTo: string }>;
+  beginUpstream(request: ParsedAuthRequest, options: { data: { verifier: string; scopes: string[] }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
+  finishUpstream<T>(request: Request): Promise<{ request: ParsedAuthRequest; data: T; headers: Headers }>;
+  completeAuthorization(input: { request: ParsedAuthRequest; userId: string; metadata: Record<string, never>; scope: string[]; props: { login: string; githubUserId: string } }): Promise<{ redirectTo: string }>;
 };
 
 export interface AuthEnv {
@@ -68,10 +70,10 @@ export async function handleAuthorization(request: Request, env: AuthEnv): Promi
     return new Response(null, { status: 302, headers: denied.headers });
   }
 
-  const approved = await oauth.approveConsent(request, handle, { scope: form.getAll("scope").map(String) });
+  const approved = await oauth.approveConsent(request, handle);
   const verifier = crypto.randomUUID() + crypto.randomUUID();
   const upstream = await oauth.beginUpstream(approved.request, {
-    data: { verifier },
+    data: { verifier, scopes: form.getAll("scope").map(String) },
     headers: approved.headers
   });
 
@@ -88,7 +90,7 @@ export async function handleAuthorization(request: Request, env: AuthEnv): Promi
 
 export async function handleGitHubCallback(request: Request, env: AuthEnv): Promise<Response> {
   const oauth = env.OAUTH_PROVIDER;
-  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string }>(request);
+  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; scopes: string[] }>(request);
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   if (url.searchParams.has("error") || !code) {
@@ -132,7 +134,7 @@ export async function handleGitHubCallback(request: Request, env: AuthEnv): Prom
     request: original,
     userId: String(user.id),
     metadata: {},
-    scope: original.scope,
+    scope: data.scopes,
     props: { login: user.login, githubUserId: String(user.id) }
   });
   headers.set("Location", redirectTo);
