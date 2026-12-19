@@ -246,11 +246,8 @@ export function createServer(env: Env): McpServer {
     }
   }, async ({ workflow, per_page }) => {
     const parameters = new URLSearchParams({ per_page: String(per_page) });
-    const workflowEnv = workflow === "deploy-cloudflare.yml"
-      ? { ...env, GITHUB_REPOSITORY: "dasbap/RPG-Manager" }
-      : env;
     const data = await githubRequest<{ workflow_runs: Array<Record<string, unknown>> }>(
-      workflowEnv,
+      env,
       `/actions/workflows/${workflow}/runs?${parameters.toString()}`
     );
     return result(data.workflow_runs.map((run) => ({
