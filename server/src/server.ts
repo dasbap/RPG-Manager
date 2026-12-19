@@ -241,7 +241,7 @@ export function createServer(env: Env): McpServer {
   server.registerTool("list_workflow_runs", {
     description: "List recent GitHub Actions runs for an approved workflow. Vercel workflows are intentionally excluded.",
     inputSchema: {
-      workflow: z.enum(["lint.yml", "tests.yml", "package.yml", "client-windows.yml"]),
+      workflow: z.enum(["lint.yml", "tests.yml", "package.yml", "client-windows.yml", "deploy-cloudflare.yml"]),
       per_page: z.number().int().min(1).max(20).default(10)
     }
   }, async ({ workflow, per_page }) => {
@@ -274,6 +274,29 @@ export function createServer(env: Env): McpServer {
       body: JSON.stringify({ ref })
     });
     return result({ dispatched: true, workflow: "lint.yml", ref });
+  });
+
+  server.registerTool("deploy_cloudflare", {
+    description: "Deploy the production RPG Manager MCP Worker to Cloudflare. Runs the deploy-cloudflare.yml workflow on main only. Requires explicit confirm: true.",
+    inputSchema: {
+      confirm: z.literal(true)
+    }
+  }, async () => {
+    const workflow = await githubRequest<{ state: string }>(env, "/actions/workflows/deploy-cloudflare.yml");
+    if (workflow.state !== "active") {
+      throw new Error("The Cloudflare deployment workflow is not active.");
+    }
+    await githubRequest(env, "/actions/workflows/deploy-cloudflare.yml/dispatches", {
+      method: "POST",
+      body: JSON.stringify({ ref: "main" })
+    });
+    return result({
+      dispatched: true,
+      workflow: "deploy-cloudflare.yml",
+      ref: "main",
+      target: "Cloudflare production Worker",
+      status: "queued"
+    });
   });
 
   return server;
