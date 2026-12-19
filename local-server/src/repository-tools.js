@@ -80,7 +80,7 @@ async function walk(directory, relative = "", results = []) {
 
 function matchesGitHubRepository(remote, expectedRepository) {
   let actual;
-  const scp = /^git@github\\.com:([^/]+\\/[^/]+?)(?:\\.git)?$/i.exec(remote.trim());
+  const scp = /^git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/i.exec(remote.trim());
   if (scp) {
     actual = scp[1];
   } else {
@@ -93,9 +93,9 @@ function matchesGitHubRepository(remote, expectedRepository) {
     if (!["https:", "ssh:"].includes(parsed.protocol) || parsed.hostname.toLowerCase() !== "github.com" ||
         parsed.port || parsed.search || parsed.hash || (parsed.protocol === "https:" && parsed.username)) return false;
     if (parsed.protocol === "ssh:" && parsed.username !== "git") return false;
-    actual = parsed.pathname.replace(/^\\//, "").replace(/\\.git$/i, "");
+    actual = parsed.pathname.replace(/^\//, "").replace(/\.git$/i, "");
   }
-  return /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(actual) &&
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(actual) &&
     actual.toLowerCase() === expectedRepository.toLowerCase();
 }
 
