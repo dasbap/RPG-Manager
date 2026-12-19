@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, rm, symlink, writeFile, realpath } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { executeSafeCommand } from "../src/command-executor.js";
@@ -17,7 +17,7 @@ test("supports confined navigation, listing, reading and searching", async () =>
     const file = await executeSafeCommand({ root, command: "cat", arguments: ["README.md"] });
     const search = await executeSafeCommand({ root, command: "grep", arguments: ["needle"] });
 
-    assert.equal(location.output, root);
+    assert.equal(location.output, await realpath(root));
     assert.ok(listing.entries.some((entry) => entry.path === "README.md"));
     assert.equal(file.output, "A safe needle in this file.");
     assert.equal(search.matches.length, 2);
