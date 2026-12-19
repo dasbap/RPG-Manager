@@ -61,7 +61,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
-| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |\n| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |\n| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
 
 ## Sécurité et limites
 
@@ -84,3 +84,13 @@ Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable 
 ## Déploiement du tunnel local
 
 La procédure d'installation, de configuration, de diagnostic et de démarrage du tunnel utilisé pour connecter RPG Manager Local est documentée dans [`skills/rpg-manager-local-tunnel/SKILL.md`](skills/rpg-manager-local-tunnel/SKILL.md).
+
+## Suivi des workflows GitHub Actions
+
+- Fournir l’URL d’un run, au format `https://github.com/{owner}/{repo}/actions/runs/{run_id}`.
+- `get_workflow_status` retourne immédiatement son état.
+- `wait_workflow` attend jusqu’à 300 secondes maximum (60 secondes par défaut).
+- À expiration, l’outil retourne le dernier état connu, `timed_out: true`, `workflow_cancelled: false` et `can_resume: true`. Le workflow n’est jamais annulé par le timeout.
+- Pour reprendre, rappeler `wait_workflow` avec la même URL. Aucun suivi en arrière-plan n’est conservé entre les appels.
+- Définir `GITHUB_TOKEN` dans l’environnement du serveur pour consulter les workflows de dépôts privés et bénéficier des limites d’API authentifiées. Sans jeton, seuls les dépôts accessibles publiquement peuvent être consultés.
+- Seules les URL HTTPS de runs GitHub Actions sont acceptées ; les URL externes sont refusées.
