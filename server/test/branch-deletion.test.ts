@@ -53,6 +53,17 @@ describe("deleteRepositoryBranch", () => {
     expect(String(fetchMock.mock.calls[0][0])).toContain("/repos/dasbap/RPG-Manager");
   });
 
+  it("refuses a configured repository outside the allowlist", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch({
+      GITHUB_TOKEN: "test-token",
+      GITHUB_REPOSITORY: "octocat/other"
+    }, "feat/old-work")).rejects.toThrow("not allowed");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("refuses repositories outside the allowed targets", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
