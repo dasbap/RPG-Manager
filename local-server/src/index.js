@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
 import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
+import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -254,6 +255,37 @@ server.registerTool("wait_workflow", {
     timeout_seconds: z.number().int().min(1).max(300).default(60)
   }
 }, async ({ url, timeout_seconds }) => textResult(await waitForWorkflowRun(url, { timeoutSeconds: timeout_seconds })));
+
+
+server.registerTool("start_sandbox_task", {
+  description: "Lance en arrière-plan un script npm approuvé dans server/ ou local-server/. La tâche continue même si un appel d'attente expire ou si la connexion MCP est interrompue.",
+  inputSchema: {
+    target: z.enum(["server", "local-server"]),
+    suite: z.enum(["test", "typecheck"])
+  }
+}, async ({ target, suite }) => textResult(await startSandboxTask({ root, target, suite })));
+
+server.registerTool("get_sandbox_task_status", {
+  description: "Retourne l'état et les dernières sorties d'une tâche sandbox identifiée par task_id.",
+  inputSchema: {
+    task_id: z.string().uuid()
+  }
+}, async ({ task_id }) => textResult(await getSandboxTaskStatus(root, task_id)));
+
+server.registerTool("wait_sandbox_task", {
+  description: "Attend une tâche sandbox pendant 1 à 300 secondes. En cas de timeout, retourne l'état courant sans arrêter la tâche ; rappeler avec le même task_id pour reprendre.",
+  inputSchema: {
+    task_id: z.string().uuid(),
+    timeout_seconds: z.number().int().min(1).max(300).default(60)
+  }
+}, async ({ task_id, timeout_seconds }) => textResult(await waitForSandboxTask(root, task_id, { timeoutSeconds: timeout_seconds })));
+
+server.registerTool("cancel_sandbox_task", {
+  description: "Demande l'arrêt d'une tâche sandbox en cours.",
+  inputSchema: {
+    task_id: z.string().uuid()
+  }
+}, async ({ task_id }) => textResult(await cancelSandboxTask(root, task_id)));
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
