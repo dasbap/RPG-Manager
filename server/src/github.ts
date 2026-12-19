@@ -123,23 +123,17 @@ export async function deleteRepositoryBranch(env: Env, branch: string, repositor
     throw new Error("Protected branches cannot be deleted.");
   }
 
-  let page = 1;
-  while (true) {
-    const parameters = new URLSearchParams({
-      state: "open",
-      head: `${owner}:${branch}`,
-      per_page: "100",
-      page: String(page)
-    });
-    const openPullRequests = await githubRequest<Array<{ number: number }>>(
-      targetEnv,
-      `/pulls?${parameters.toString()}`
-    );
-    if (openPullRequests.length > 0) {
-      throw new Error("A branch linked to an open pull request cannot be deleted.");
-    }
-    if (openPullRequests.length < 100) break;
-    page += 1;
+  const parameters = new URLSearchParams({
+    state: "open",
+    head: `${owner}:${branch}`,
+    per_page: "100"
+  });
+  const openPullRequests = await githubRequest<Array<{ number: number }>>(
+    targetEnv,
+    `/pulls?${parameters.toString()}`
+  );
+  if (openPullRequests.length > 0) {
+    throw new Error("A branch linked to an open pull request cannot be deleted.");
   }
 
   await githubRequest<void>(targetEnv, `/git/refs/heads/${encodedBranch}`, { method: "DELETE" });
