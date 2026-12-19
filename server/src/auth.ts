@@ -6,7 +6,7 @@ type OAuthApi = {
   parseAuthRequest(request: Request): Promise<ParsedAuthRequest>;
   describeConsent(request: ParsedAuthRequest): Promise<{ clientName: string; clientDomain?: string; redirectHost: string; redirectIsLoopback: boolean; scope: string[] }>;
   beginConsent(request: ParsedAuthRequest): Promise<{ handle: string; headers: Headers }>;
-  approveConsent(request: Request, handle: string): Promise<{ request: ParsedAuthRequest; headers: Headers }>;
+  approveConsent(request: Request, handle: string, options?: { scope?: string[] }): Promise<{ request: ParsedAuthRequest; headers: Headers }>;
   denyConsent(request: Request, handle: string): Promise<{ headers: Headers }>;
   beginUpstream(request: ParsedAuthRequest, options: { data: { verifier: string; scopes: string[] }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
   finishUpstream<T>(request: Request): Promise<{ request: ParsedAuthRequest; data: T; headers: Headers }>;
@@ -70,10 +70,11 @@ export async function handleAuthorization(request: Request, env: AuthEnv): Promi
     return new Response(null, { status: 302, headers: denied.headers });
   }
 
-  const approved = await oauth.approveConsent(request, handle);
+  const selectedScopes = form.getAll("scope").map(String);
+  const approved = await oauth.approveConsent(request, handle, { scope: selectedScopes });
   const verifier = crypto.randomUUID() + crypto.randomUUID();
   const upstream = await oauth.beginUpstream(approved.request, {
-    data: { verifier, scopes: form.getAll("scope").map(String) },
+    data: { verifier },
     headers: approved.headers
   });
 
@@ -90,7 +91,7 @@ export async function handleAuthorization(request: Request, env: AuthEnv): Promi
 
 export async function handleGitHubCallback(request: Request, env: AuthEnv): Promise<Response> {
   const oauth = env.OAUTH_PROVIDER;
-  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string; scopes: string[] }>(request);
+  const { request: original, data, headers } = await oauth.finishUpstream<{ verifier: string }>(request);
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   if (url.searchParams.has("error") || !code) {
@@ -134,7 +135,7 @@ export async function handleGitHubCallback(request: Request, env: AuthEnv): Prom
     request: original,
     userId: String(user.id),
     metadata: {},
-    scope: data.scopes,
+    scope: original.scope,
     props: { login: user.login, githubUserId: String(user.id) }
   });
   headers.set("Location", redirectTo);
