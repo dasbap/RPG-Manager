@@ -11,6 +11,7 @@ test("rejects traversal and absolute paths", () => {
 
 test("rejects sensitive files", () => {
   assert.equal(isSafeRelativePath(".env"), false);
+  assert.equal(isSafeRelativePath(".git/config"), false);
   assert.equal(isSafeRelativePath("server/.dev.vars"), false);
   assert.equal(isSafeRelativePath("keys/private.pem"), false);
   assert.equal(isSafeRelativePath("config.json"), true);
