@@ -116,4 +116,25 @@ describe("deployCloudflareLocal", () => {
     assert.equal(result.stderr.includes(token), false);
     assert.equal(result.stderr.includes(accountId), false);
   });
+
+  it("executes a local npm.cmd shim on Windows", async (context) => {
+    if (process.platform !== "win32") {
+      context.skip("Windows-only process integration test");
+      return;
+    }
+    const paths = await setup();
+    const binDirectory = path.join(temporaryRoot, "bin");
+    await mkdir(binDirectory);
+    await writeFile(path.join(binDirectory, "npm.cmd"), "@echo off\r\necho shim %*\r\n");
+    const result = await deployCloudflareLocal({
+      ...paths,
+      baseEnv: {
+        PATH: binDirectory + ";" + process.env.PATH,
+        CLOUDFLARE_API_TOKEN: token,
+        CLOUDFLARE_ACCOUNT_ID: accountId
+      }
+    });
+    assert.equal(result.deployed, true);
+    assert.match(result.stdout, /shim run deploy/i);
+  });
 });
