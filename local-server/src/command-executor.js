@@ -138,11 +138,23 @@ export async function executeSafeCommand({ root, command, arguments: args = [], 
       throw new Error("Les scripts npm sont limités aux dossiers local-server/ et server/.");
     }
     const npmArgs = versionOnly ? ["--version"] : args[0] === "test" ? ["test"] : ["run", args[1]];
+    if (!versionOnly) {
+      const scripts = {
+        "local-server": { test: "node --test", typecheck: "node --check src/index.js && node --check src/security.js && node --check src/command-executor.js" },
+        server: { test: "vitest run", typecheck: "tsc --noEmit" }
+      };
+      const packageJson = JSON.parse(await readFile(path.join(cwd, "package.json"), "utf8"));
+      const scriptName = args[0] === "test" ? "test" : args[1];
+      if (packageJson.scripts?.[scriptName] !== scripts[cwdRelative][scriptName]) {
+        throw new Error("Script npm refusé : sa définition ne correspond pas au script approuvé.");
+      }
+    }
     const { stdout, stderr } = await execFileAsync("npm", npmArgs, {
       cwd: versionOnly ? root : cwd,
       windowsHide: true,
       timeout: 30000,
-      maxBuffer: 2 * 1024 * 1024
+      maxBuffer: 2 * 1024 * 1024,
+      shell: process.platform === "win32"
     });
     return { command, success: true, output: clip(stdout), stderr: clip(stderr) };
   }
