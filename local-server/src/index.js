@@ -175,19 +175,17 @@ server.registerTool("write_local_file", {
   description: "Crée ou remplace un fichier local. Autorisé uniquement sur une branche Git dédiée, jamais sur main, master, prod ou production.",
   inputSchema: {
     path: z.string().min(1).max(500),
-    content: z.string().max(200000),
-    create_directories: z.boolean().default(false)
+    content: z.string().max(200000)
   }
-}, async ({ path: relativePath, content, create_directories }) => {
+}, async ({ path: relativePath, content }) => {
   const branch = await currentBranch();
   if (!branch || isProtectedBranch(branch)) {
     throw new Error("Écriture refusée : bascule d'abord sur une branche de travail dédiée.");
   }
   const absolutePath = resolvePath(relativePath);
   const parent = path.dirname(absolutePath);
-  if (create_directories) await mkdir(parent, { recursive: true });
-  const safePath = await ensureInsideRoot(absolutePath, true);
   await ensureInsideRoot(parent);
+  const safePath = await ensureInsideRoot(absolutePath, true);
   await writeFile(safePath, content, { encoding: "utf8", flag: "w" });
   return textResult({ written: true, path: relativePath, branch, bytes: Buffer.byteLength(content, "utf8") });
 });
