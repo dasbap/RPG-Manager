@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, realpath, stat, lstat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
@@ -76,6 +76,27 @@ async function walk(directory, relative = "", results = []) {
     }
   }
   return results;
+}
+
+function matchesGitHubRepository(remote, expectedRepository) {
+  let actual;
+  const scp = /^git@github\\.com:([^/]+\\/[^/]+?)(?:\\.git)?$/i.exec(remote.trim());
+  if (scp) {
+    actual = scp[1];
+  } else {
+    let parsed;
+    try {
+      parsed = new URL(remote.trim());
+    } catch {
+      return false;
+    }
+    if (!["https:", "ssh:"].includes(parsed.protocol) || parsed.hostname.toLowerCase() !== "github.com" ||
+        parsed.port || parsed.search || parsed.hash || (parsed.protocol === "https:" && parsed.username)) return false;
+    if (parsed.protocol === "ssh:" && parsed.username !== "git") return false;
+    actual = parsed.pathname.replace(/^\\//, "").replace(/\\.git$/i, "");
+  }
+  return /^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(actual) &&
+    actual.toLowerCase() === expectedRepository.toLowerCase();
 }
 
 function result(value) {
@@ -176,8 +197,16 @@ export function registerWorkspaceTools(server, pluginRoot) {
     const branch = await currentBranch(root);
     assertWorkBranch(branch);
     const absolute = resolvePath(root, relative);
-    await ensureInsideRoot(root, path.dirname(absolute));
-    const safe = await ensureInsideRoot(root, absolute, true);
+    const parent = path.dirname(absolute);
+    await mkdir(parent, { recursive: true });
+    const safeParent = await ensureInsideRoot(root, parent);
+    const safe = path.join(safeParent, path.basename(absolute));
+    if (!isWithinRoot(root, safe)) throw new Error("Le chemin réel sort du dossier autorisé.");
+    try {
+      if ((await lstat(safe)).isSymbolicLink()) throw new Error("Les liens symboliques ne peuvent pas être remplacés.");
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
     await writeFile(safe, content, { encoding: "utf8", flag: "w" });
     return result({ written: true, repository, path: relative, branch, bytes: Buffer.byteLength(content, "utf8") });
   });
@@ -258,7 +287,7 @@ export function registerWorkspaceTools(server, pluginRoot) {
     const branch = await currentBranch(root);
     assertWorkBranch(branch);
     const remote = await git(root, ["remote", "get-url", "origin"]);
-    if (!remote.toLowerCase().includes(repositoryNames[repository].toLowerCase())) {
+    if (!matchesGitHubRepository(remote, repositoryNames[repository])) {
       throw new Error("Push refusé : l'URL de origin ne correspond pas au dépôt sélectionné.");
     }
     await git(root, ["push", "-u", "origin", branch], 120000);
