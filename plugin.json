@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rpg-manager",
+  "version": "0.1.0",
+  "description": "Assistant de développement et de game design pour le RPG dasbap/jeux_RPG, avec deux modes séparés : code source et contenu du jeu.",
+  "author": {
+    "name": "Baptiste Da Silva"
+  },
+  "repository": "https://github.com/dasbap/RPG-Manager",
+  "keywords": ["RPG", "game-development", "game-design", "GitHub", "NPC", "quests", "economy"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RPG Manager",
+        "shortDescription": "Développer et gérer ton RPG",
+        "longDescription": "Assistant spécialisé pour le projet dasbap/jeux_RPG. Deux modes distincts : Code pour modifier le moteur, l'architecture, le réseau, les bases de données, les tests et la documentation ; Jeu pour créer et modifier les PNJ, quêtes, économie, objets, cartes, zones, événements et équilibrage. Le plugin guide les opérations GitHub, les validations et la traçabilité. Il ne déploie pas le jeu et n'utilise pas Vercel.",
+        "developerName": "Baptiste Da Silva",
+        "category": "Developer Tools",
+        "capabilities": [],
+        "defaultPrompt": [
+          "Passe en mode Code et analyse le projet RPG.",
+          "Passe en mode Jeu et examine les systèmes de contenu du RPG.",
+          "Vérifie une modification du jeu et ses tests."
+        ]
+      }
+    }
+  }
+}
