@@ -18,7 +18,7 @@ async function setup() {
   temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "rpg-cloudflare-deploy-"));
   const serverDirectory = path.join(temporaryRoot, "server");
   await mkdir(serverDirectory);
-  await writeFile(path.join(serverDirectory, ".env.local"), "CLOUDFLARE_API_TOKEN=" + token + "\nCLOUDFLARE_ACCOUNT_ID=" + accountId + "\nPATH=untrusted-path\n");
+  await writeFile(path.join(serverDirectory, ".env.local"), "CLOUDFLARE_API_TOKEN=" + token + "\nCLOUDFLARE_ACCOUNT_ID=" + accountId + "\nPATH=untrusted-path\nComSpec=untrusted-cmd.exe\n");
   return { root: temporaryRoot, serverDirectory };
 }
 
