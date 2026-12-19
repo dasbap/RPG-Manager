@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, mkdir, readFile, writeFile, symlink, stat, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, symlink, stat, rm, realpath } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { registerWorkspaceTools } from "../src/repository-tools.js";
@@ -212,7 +212,7 @@ test("workspace selection resolves the jeuxRPG repository independently", async 
   try {
     const overview = value(await f.call("get_workspace_overview", { repository: "jeux-rpg" }));
     assert.equal(overview.remote, "dasbap/jeux_RPG");
-    assert.equal(overview.root, f.gameRoot);
+    assert.equal(overview.root, await realpath(f.gameRoot));
   } finally {
     await f.cleanup();
   }
