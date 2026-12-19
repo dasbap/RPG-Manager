@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
 import { executeSafeCommand } from "./command-executor.js";
+import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -237,6 +238,22 @@ server.registerTool("execute_local_command", {
   const result = await executeSafeCommand({ root, command, arguments: args, working_directory });
   return textResult(result);
 });
+
+
+server.registerTool("get_workflow_status", {
+  description: "Retourne immédiatement le dernier état d'un workflow GitHub Actions sans attendre.",
+  inputSchema: {
+    url: z.string().url().max(1000)
+  }
+}, async ({ url }) => textResult(await getWorkflowRunStatus(url)));
+
+server.registerTool("wait_workflow", {
+  description: "Attend la fin d'un workflow GitHub Actions pendant une durée limitée. En cas de timeout, retourne son dernier état sans annuler le workflow ; rappelez cet outil avec la même URL pour reprendre le suivi.",
+  inputSchema: {
+    url: z.string().url().max(1000),
+    timeout_seconds: z.number().int().min(1).max(300).default(60)
+  }
+}, async ({ url, timeout_seconds }) => textResult(await waitForWorkflowRun(url, { timeoutSeconds: timeout_seconds })));
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
