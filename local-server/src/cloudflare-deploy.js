@@ -39,10 +39,10 @@ export async function deployCloudflareLocal({
     maxBuffer: 2 * 1024 * 1024
   };
 
-  if (windows) options.shell = true;
-
   try {
-    const { stdout, stderr } = await execute(windows ? "npm.cmd" : "npm", ["run", "deploy"], options);
+    const command = windows ? cloudflareEnv.ComSpec || "cmd.exe" : "npm";
+    const args = windows ? ["/d", "/s", "/c", "npm.cmd run deploy"] : ["run", "deploy"];
+    const { stdout, stderr } = await execute(command, args, options);
     return {
       deployed: true,
       target: "Cloudflare Worker",
