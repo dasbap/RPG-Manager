@@ -24,16 +24,15 @@ L'application GitHub OAuth sert uniquement à authentifier l'identité. Le Worke
 - Ouvrir une pull request sans la fusionner.
 - Consulter les exécutions GitHub Actions.
 - Déclencher le workflow `lint.yml`.
-- Déclencher le déploiement Cloudflare de production via `deploy-cloudflare.yml`, uniquement sur `main` et après confirmation explicite.
 
-Le serveur ne fournit aucune commande shell ni aucun accès direct à la machine locale. Le déploiement Cloudflare est déclenché exclusivement par GitHub Actions ; aucune commande arbitraire ou cible de déploiement libre n'est exposée. Les workflows Vercel ne figurent pas dans la liste autorisée.
+Le serveur ne fournit aucune commande shell ni aucun accès direct à la machine locale. Le déploiement Cloudflare est réservé au serveur MCP local, qui charge les secrets depuis les fichiers `.env` présents sur la machine. Les workflows Vercel ne figurent pas dans la liste autorisée.
 
 ## Prérequis
 
 - Node.js 24 ou supérieur.
 - Un compte Cloudflare avec Workers et KV.
 - Une GitHub OAuth App.
-- Un token GitHub fine-grained ayant accès à `dasbap/jeux_RPG` pour les opérations de jeu et à `dasbap/RPG-Manager` pour les opérations du plugin et le déploiement. Il doit avoir `Actions: Read and write` sur `dasbap/RPG-Manager`.
+- Un token GitHub fine-grained ayant accès à `dasbap/jeux_RPG` pour les opérations de jeu et à `dasbap/RPG-Manager` pour les opérations du plugin.
 
 Permissions minimales du token :
 
@@ -42,14 +41,6 @@ Sur `dasbap/jeux_RPG` :
 - Issues: Read and write
 - Pull requests: Read and write
 - Metadata: Read-only
-
-Sur `dasbap/RPG-Manager` :
-- Actions: Read and write
-- Metadata: Read-only
-
-Secrets GitHub requis dans l'environnement `production` :
-- `CLOUDFLARE_API_TOKEN` : token autorisé à déployer le Worker.
-- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare hébergeant le Worker.
 
 Le token fine-grained est conservé dans un secret Cloudflare Worker. Il ne doit jamais être ajouté au dépôt, à un fichier de configuration versionné ou à un message.
 
@@ -114,7 +105,7 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler deploy
 ```
 
-Le déploiement depuis ChatGPT utilise le workflow GitHub Actions du dépôt `dasbap/RPG-Manager` : `.github/workflows/deploy-cloudflare.yml`. Il exécute d'abord `npm ci`, le typecheck et les tests, puis `wrangler deploy`. Le workflow ne peut être déclenché que sur `main` et utilise les secrets de l'environnement GitHub `production`.
+Le déploiement doit être lancé depuis le serveur MCP local avec `deploy_cloudflare_local`. Le serveur local charge `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` depuis `.env` à la racine du dépôt ou dans `server/`, puis exécute `npm run deploy`. Les valeurs ne sont ni renvoyées ni enregistrées dans GitHub.
 
 Les valeurs sont saisies directement dans le terminal. Ne les partage pas dans le chat et ne les commit pas.
 
@@ -130,7 +121,6 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 - Les chemins traversants et les fichiers de secrets sont refusés.
 - Les écritures sont bloquées sur `main`, `master`, `prod` et `production`.
 - Les opérations de fusion, de suppression de dépôt et d'exécution de commandes arbitraires sont absentes.
-- `deploy_cloudflare` exige `confirm: true`, vérifie que le workflow est actif et ne déclenche que `deploy-cloudflare.yml` sur `main` dans `dasbap/RPG-Manager`.
 - Les workflows Vercel ne peuvent pas être déclenchés.
 
 ## Outils MCP
@@ -149,4 +139,3 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 | `create_pull_request` | Création d'une PR |
 | `list_workflow_runs` | Consultation de la CI |
 | `dispatch_lint_workflow` | Déclenchement du lint |
-| `deploy_cloudflare` | Déploiement Cloudflare de production après confirmation explicite |
