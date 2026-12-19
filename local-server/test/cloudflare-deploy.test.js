@@ -18,7 +18,7 @@ async function setup() {
   temporaryRoot = await mkdtemp(path.join(os.tmpdir(), "rpg-cloudflare-deploy-"));
   const serverDirectory = path.join(temporaryRoot, "server");
   await mkdir(serverDirectory);
-  await writeFile(path.join(serverDirectory, ".env.local"), "CLOUDFLARE_API_TOKEN=" + token + "\nCLOUDFLARE_ACCOUNT_ID=" + accountId + "\n");
+  await writeFile(path.join(serverDirectory, ".env.local"), "CLOUDFLARE_API_TOKEN=" + token + "\nCLOUDFLARE_ACCOUNT_ID=" + accountId + "\nPATH=untrusted-path\n");
   return { root: temporaryRoot, serverDirectory };
 }
 
@@ -76,6 +76,7 @@ describe("deployCloudflareLocal", () => {
     assert.equal(invocation[2].cwd, paths.serverDirectory);
     assert.equal(invocation[2].env.CLOUDFLARE_API_TOKEN, token);
     assert.equal(invocation[2].env.CLOUDFLARE_ACCOUNT_ID, accountId);
+    assert.equal(invocation[2].env.PATH, process.env.PATH);
     assert.equal(invocation[2].shell, undefined);
     assert.equal(result.stdout.includes(token), false);
     assert.equal(result.stdout.includes(accountId), false);
