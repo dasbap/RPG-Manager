@@ -2,6 +2,7 @@ import path from "node:path";
 
 const blockedNames = new Set([
   ".env",
+  ".git",
   ".dev.vars",
   "credentials",
   "id_rsa",
