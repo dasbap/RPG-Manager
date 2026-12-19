@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "../src/security.js";
+import { isProtectedBranch, isSafeRelativePath, isWithinRoot, validateSafeCommand } from "../src/security.js";
 
 test("rejects traversal and absolute paths", () => {
   assert.equal(isSafeRelativePath("../outside.txt"), false);
@@ -29,7 +29,6 @@ test("checks paths against the repository root", () => {
   assert.equal(isWithinRoot("/repo", "/outside/index.js"), false);
 });
 
-import { validateSafeCommand } from "../src/security.js";
 
 test("allows only explicitly supported command forms", () => {
   assert.equal(validateSafeCommand("ls", []), "ls");
@@ -50,6 +49,6 @@ test("rejects shells, arbitrary scripts and unsafe command arguments", () => {
 });
 
 test("rejects null bytes and backslash-based paths", () => {
-  assert.equal(isSafeRelativePath("folder\\\\secret.txt"), false);
+  assert.equal(isSafeRelativePath("folder\\secret.txt"), false);
   assert.equal(isSafeRelativePath("folder/secret\\0.txt"), false);
 });
