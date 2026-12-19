@@ -177,8 +177,8 @@ test("workspace commits stage only the explicitly selected files", async () => {
     assert.equal(result.committed, true);
     assert.deepEqual(result.files, ["selected.txt"]);
     const status = (await git(f.pluginRoot, ["status", "--short"])).stdout;
-    assert.match(status, /unselected.txt/);
-    assert.doesNotMatch(status, /selected.txt/);
+    const remainingPaths = status.trim().split(/\\r?\\n/).map(line => line.slice(3));
+    assert.deepEqual(remainingPaths, ["unselected.txt"]);
   } finally {
     await f.cleanup();
   }
