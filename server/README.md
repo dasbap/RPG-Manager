@@ -35,16 +35,21 @@ Le serveur ne fournit aucune commande shell ni aucun accès direct à la machine
 - Une GitHub OAuth App.
 - Un token GitHub fine-grained ayant accès à `dasbap/jeux_RPG` pour les opérations de jeu et à `dasbap/RPG-Manager` pour les opérations du plugin et le déploiement. Il doit avoir `Actions: Read and write` sur `dasbap/RPG-Manager`.
 
-Permissions GitHub minimales pour le token fine-grained :
+Permissions minimales du token :
+
+Sur `dasbap/jeux_RPG` :
 - Contents: Read and write
 - Issues: Read and write
 - Pull requests: Read and write
-- Actions: Read and write
-
-Secrets GitHub requis pour l'environnement `production` :
-- `CLOUDFLARE_API_TOKEN` : token Cloudflare autorisé à déployer le Worker.
-- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare hébergeant le Worker.
 - Metadata: Read-only
+
+Sur `dasbap/RPG-Manager` :
+- Actions: Read and write
+- Metadata: Read-only
+
+Secrets GitHub requis dans l'environnement `production` :
+- `CLOUDFLARE_API_TOKEN` : token autorisé à déployer le Worker.
+- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare hébergeant le Worker.
 
 Le token fine-grained est conservé dans un secret Cloudflare Worker. Il ne doit jamais être ajouté au dépôt, à un fichier de configuration versionné ou à un message.
 
@@ -124,8 +129,9 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 - Le dépôt cible est défini côté serveur et ne peut pas être choisi par l'appelant.
 - Les chemins traversants et les fichiers de secrets sont refusés.
 - Les écritures sont bloquées sur `main`, `master`, `prod` et `production`.
-- Les opérations de fusion, de suppression, d'exécution de commandes et de déploiement sont absentes.
-- Le seul workflow déclenchable est `lint.yml`, jamais les workflows Vercel.
+- Les opérations de fusion, de suppression de dépôt et d'exécution de commandes arbitraires sont absentes.
+- `deploy_cloudflare` exige `confirm: true`, vérifie que le workflow est actif et ne déclenche que `deploy-cloudflare.yml` sur `main` dans `dasbap/RPG-Manager`.
+- Les workflows Vercel ne peuvent pas être déclenchés.
 
 ## Outils MCP
 
