@@ -1,38 +1,30 @@
 # RPG Manager
 
-Plugin privé ChatGPT dédié au projet [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG).
+Plugin ChatGPT privé dédié exclusivement au développement du code source de [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG).
 
-## Deux modes de travail
+## Périmètre actuel : Mode CODE
 
-### Mode CODE
-Développement du code source : architecture, moteur, client/serveur, réseau P2P, persistance, migrations, sécurité, performances, tests et documentation.
+- Architecture, modules, API et services
+- Client/serveur, réseau P2P et synchronisation
+- Moteur de jeu et systèmes techniques
+- Persistance, bases de données et migrations
+- Sécurité, performances et corrections de bugs
+- Tests, CI, scripts et documentation technique
+- Audit de branches, issues et pull requests
 
-### Mode JEU
-Création et modification du contenu et des règles : PNJ, comportements, dialogues, quêtes, économie, marchands, objets, équipements, artisanat, cartes, zones, bâtiments, événements et équilibrage.
+La création et la modification du contenu du jeu (PNJ, quêtes, économie, objets, cartes, événements) sont volontairement hors périmètre pour le moment.
 
-## Principes
+## Règles
 
-- Les deux modes ont des périmètres et des règles distincts.
-- Le mode JEU privilégie les systèmes de contenu existants et les modifications de données validables.
-- Le mode CODE intervient lorsqu'une capacité du moteur doit être créée ou corrigée.
-- Les changements techniques se font sur une branche dédiée, jamais directement sur `main` ou `prod`.
-- Les tests doivent être réellement exécutés avant d'être annoncés comme réussis.
-- Pas de déploiement ni de test Vercel : le projet Vercel du jeu est en maintenance.
-- Pas de Redis ni d'infrastructure payante sans autorisation explicite.
+- Inspecter avant de modifier.
+- Travailler sur une branche dédiée, jamais directement sur `main` ou `prod`.
+- Ajouter et exécuter les tests pertinents.
+- Rapporter les résultats réellement observés.
+- Ne pas fusionner sans autorisation.
+- Aucun déploiement ni test Vercel : le projet Vercel du jeu est en maintenance.
+- Pas de Redis ni d'infrastructure payante sans approbation explicite.
 
-## Structure
+## Dépôts
 
-```
-plugin.json
-skills/
-  rpg-manager/
-    SKILL.md
-docs/
-  architecture.md
-```
-
-## Installation et version
-
-Le plugin ChatGPT est privé. Le paquet source est versionné dans ce dépôt. La version initiale est `0.1.0`.
-
-La connexion à GitHub reste nécessaire pour que l'assistant puisse lire et modifier le dépôt du jeu. Le plugin fournit les procédures et règles de travail ; il ne crée pas à lui seul un serveur MCP ni des permissions GitHub.
+- Jeu : [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG)
+- Plugin : [dasbap/RPG-Manager](https://github.com/dasbap/RPG-Manager)
