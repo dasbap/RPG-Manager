@@ -7,6 +7,7 @@ import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
+import { executeSafeCommand } from "./command-executor.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -223,6 +224,18 @@ server.registerTool("run_local_tests", {
     maxBuffer: 2 * 1024 * 1024
   });
   return textResult({ target, suite, success: true, stdout: stdout.slice(-30000), stderr: stderr.slice(-10000) });
+});
+
+server.registerTool("execute_local_command", {
+  description: "Exécute une commande locale de la liste blanche. Syntaxe PowerShell limitée : navigation, lecture, recherche, Git, versions Node/npm et tests autorisés. Aucun shell ni script arbitraire.",
+  inputSchema: {
+    command: z.enum(["pwd", "Get-Location", "ls", "dir", "Get-ChildItem", "cat", "type", "Get-Content", "grep", "Select-String", "git", "node", "npm"]),
+    arguments: z.array(z.string().max(500)).max(8).default([]),
+    working_directory: z.string().max(500).default(".")
+  }
+}, async ({ command, arguments: args, working_directory }) => {
+  const result = await executeSafeCommand({ root, command, arguments: args, working_directory });
+  return textResult(result);
 });
 
 const transport = new StdioServerTransport();
