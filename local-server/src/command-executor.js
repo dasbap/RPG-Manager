@@ -70,21 +70,22 @@ async function collectFiles(directory, relative, output = []) {
 
 export async function executeSafeCommand({ root, command, arguments: args = [], working_directory = "." }) {
   const normalized = validateSafeCommand(command, args);
+  const safeRoot = await realpath(root);
   const cwdRelative = safeRelative(working_directory);
-  const cwd = cwdRelative ? (await resolveExisting(root, cwdRelative, "directory")).absolute : root;
+  const cwd = cwdRelative ? (await resolveExisting(safeRoot, cwdRelative, "directory")).absolute : safeRoot;
 
   if (normalized === "pwd") return { command, success: true, output: cwd };
 
   if (normalized === "ls") {
     const target = args[0] ? path.posix.join(cwdRelative, safeRelative(args[0])) : cwdRelative;
-    const { absolute } = await resolveExisting(root, target, "directory");
+    const { absolute } = await resolveExisting(safeRoot, target, "directory");
     const entries = await listDirectory(absolute, target, 0, false);
     return { command, success: true, entries };
   }
 
   if (normalized === "cat") {
     const target = path.posix.join(cwdRelative, safeRelative(args[0]));
-    const { absolute, info } = await resolveExisting(root, target, "file");
+    const { absolute, info } = await resolveExisting(safeRoot, target, "file");
     if (info.size > maximumFileSize) throw new Error("Lecture refusée : le fichier dépasse 200 Ko.");
     return { command, success: true, path: target, output: clip(await readFile(absolute, "utf8")) };
   }
@@ -92,7 +93,7 @@ export async function executeSafeCommand({ root, command, arguments: args = [], 
   if (normalized === "grep") {
     const query = args[0];
     const target = args[1] ? path.posix.join(cwdRelative, safeRelative(args[1])) : cwdRelative;
-    const { absolute, info } = await resolveExisting(root, target);
+    const { absolute, info } = await resolveExisting(safeRoot, target);
     const files = info.isDirectory() ? await collectFiles(absolute, target) : [{ absolute, relative: target }];
     const matches = [];
     for (const file of files) {

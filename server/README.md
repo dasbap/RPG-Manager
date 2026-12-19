@@ -20,22 +20,22 @@ L'application GitHub OAuth sert uniquement à authentifier l'identité. Le Worke
 - Rechercher dans le code source.
 - Lister les issues et pull requests, et consulter le détail d'une PR.
 - Créer des issues et des branches dédiées.
-- Supprimer une branche après confirmation explicite, dans `dasbap/RPG-Manager` ou `dasbap/jeux_RPG`, uniquement si elle n'est ni par défaut, ni protégée, ni liée à une PR ouverte. Sans dépôt explicite, le serveur utilise `GITHUB_REPOSITORY`.
+- Supprimer une branche après confirmation explicite, dans `dasbap/RPG-Manager` ou `dasbap/jeux_RPG`, uniquement si elle n'est ni par défaut, ni protégée, ni liée à une PR ouverte.
 - Écrire un fichier ou un commit sur une branche non protégée.
 - Ouvrir une pull request sans la fusionner.
 - Consulter les exécutions GitHub Actions.
-- Déclencher uniquement le workflow `lint.yml`.
+- Déclencher le workflow `lint.yml`.
 
-Le serveur ne fournit aucune commande shell, aucun accès direct à la machine locale, aucune action de fusion et aucun outil de déploiement. Les workflows Vercel ne figurent pas dans la liste autorisée.
+Le serveur distant ne fournit aucune commande shell ni aucun accès direct à la machine locale. Le déploiement Cloudflare est réservé au serveur MCP local, qui charge les secrets depuis les fichiers `.env` présents sur la machine. Les workflows Vercel ne figurent pas dans la liste autorisée.
 
 ## Prérequis
 
 - Node.js 24 ou supérieur.
 - Un compte Cloudflare avec Workers et KV.
 - Une GitHub OAuth App.
-- Un token GitHub fine-grained limité au dépôt `dasbap/jeux_RPG`.
+- Un token GitHub fine-grained ayant accès à `dasbap/jeux_RPG` pour les opérations de jeu et à `dasbap/RPG-Manager` pour les opérations du plugin.
 
-Permissions GitHub minimales pour le token fine-grained :
+Permissions minimales sur les deux dépôts :
 - Contents: Read and write
 - Issues: Read and write
 - Pull requests: Read and write
@@ -105,6 +105,8 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler deploy
 ```
 
+Le déploiement doit être lancé depuis le serveur MCP local avec `deploy_cloudflare_local`. Le serveur local charge `CLOUDFLARE_API_TOKEN` et `CLOUDFLARE_ACCOUNT_ID` depuis `.env` à la racine du dépôt ou dans `server/`, puis exécute `npm run deploy`. Les valeurs ne sont ni renvoyées ni enregistrées dans GitHub.
+
 Les valeurs sont saisies directement dans le terminal. Ne les partage pas dans le chat et ne les commit pas.
 
 Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/health`, puis connecter ChatGPT à `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/mcp` avec l'authentification OAuth.
@@ -118,9 +120,9 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 - Le dépôt cible est défini côté serveur et ne peut pas être choisi par l'appelant.
 - Les chemins traversants et les fichiers de secrets sont refusés.
 - Les écritures et suppressions sont bloquées sur `main`, `master`, `prod` et `production`.
-- `delete_branch` exige `confirm: true`, accepte uniquement les dépôts `dasbap/RPG-Manager` et `dasbap/jeux_RPG`, vérifie la branche par défaut et la protection GitHub, et refuse toute branche utilisée par une PR ouverte.
-- Les opérations de fusion, de suppression de dépôt, d'exécution de commandes et de déploiement sont absentes.
-- Le seul workflow déclenchable est `lint.yml`, jamais les workflows Vercel.
+- `delete_branch` exige `confirm: true`, limite les dépôts autorisés et refuse les branches par défaut, protégées ou liées à une PR ouverte.
+- Les opérations de fusion, de suppression de dépôt et d'exécution de commandes arbitraires sont absentes.
+- Les workflows Vercel ne peuvent pas être déclenchés.
 
 ## Outils MCP
 

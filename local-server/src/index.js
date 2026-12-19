@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { deployCloudflareLocal } from "./cloudflare-deploy.js";
 import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -226,6 +227,17 @@ server.registerTool("run_local_tests", {
     maxBuffer: 2 * 1024 * 1024
   });
   return textResult({ target, suite, success: true, stdout: stdout.slice(-30000), stderr: stderr.slice(-10000) });
+});
+
+server.registerTool("deploy_cloudflare_local", {
+  description: "Déploie localement le Worker Cloudflare du dépôt RPG Manager. Charge les variables Cloudflare depuis les fichiers .env locaux sans les afficher. Exige confirm: true, la branche main et un dépôt propre.",
+  inputSchema: {
+    confirm: z.literal(true)
+  }
+}, async () => {
+  const serverDirectory = await ensureInsideRoot(path.join(root, "server"));
+  const result = await deployCloudflareLocal({ root, serverDirectory, currentBranch, git, baseEnv: process.env });
+  return textResult(result);
 });
 
 server.registerTool("execute_local_command", {
