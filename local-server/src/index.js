@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
+import { readdir, readFile, writeFile, realpath, stat, lstat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
@@ -251,8 +251,8 @@ server.registerTool("deploy_cloudflare_local", {
   ];
   for (const envFile of envFiles) {
     try {
-      const info = await stat(envFile);
-      if (info.isFile()) process.loadEnvFile(envFile);
+      const info = await lstat(envFile);
+      if (info.isFile() && !info.isSymbolicLink()) process.loadEnvFile(envFile);
     } catch (error) {
       if (error?.code !== "ENOENT") throw new Error("Impossible de charger la configuration locale Cloudflare.");
     }
