@@ -28,15 +28,19 @@ function resolvePath(relativePath) {
 async function ensureInsideRoot(absolutePath, allowMissing = false) {
   let checkedPath = absolutePath;
   if (allowMissing) {
-    let parent = path.dirname(absolutePath);
-    while (true) {
-      try {
-        checkedPath = path.join(await realpath(parent), path.basename(absolutePath));
-        break;
-      } catch {
-        const next = path.dirname(parent);
-        if (next === parent) throw new Error("Impossible de vérifier le chemin.");
-        parent = next;
+    try {
+      checkedPath = await realpath(absolutePath);
+    } catch {
+      let parent = path.dirname(absolutePath);
+      while (true) {
+        try {
+          checkedPath = path.join(await realpath(parent), path.basename(absolutePath));
+          break;
+        } catch {
+          const next = path.dirname(parent);
+          if (next === parent) throw new Error("Impossible de vérifier le chemin.");
+          parent = next;
+        }
       }
     }
   } else {
