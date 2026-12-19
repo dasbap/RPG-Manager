@@ -269,7 +269,7 @@ test("workspace test runner routes Node and pytest suites with confined working 
     assert.equal(gameResult.success, true);
     assert.equal(calls[0].command, process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"));
     assert.deepEqual(calls[0].args, ["-m", "pytest", "-q", "tests/unit"]);
-    assert.equal(calls[0].options.cwd, f.gameRoot);
+    assert.equal(calls[0].options.cwd, await realpath(f.gameRoot));
     assert.equal(calls[0].options.timeout, 120000);
 
     const pluginResult = value(await f.call("run_workspace_tests", {
