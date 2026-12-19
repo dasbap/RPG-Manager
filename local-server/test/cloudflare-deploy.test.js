@@ -76,7 +76,7 @@ describe("deployCloudflareLocal", () => {
     assert.equal(invocation[2].cwd, paths.serverDirectory);
     assert.equal(invocation[2].env.CLOUDFLARE_API_TOKEN, token);
     assert.equal(invocation[2].env.CLOUDFLARE_ACCOUNT_ID, accountId);
-    assert.equal(invocation[2].env.PATH, process.env.PATH);
+    assert.equal(Object.entries(invocation[2].env).find(([key]) => key.toLowerCase() === "path")?.[1], Object.entries(process.env).find(([key]) => key.toLowerCase() === "path")?.[1]);
     assert.equal(invocation[2].shell, undefined);
     assert.equal(result.stdout.includes(token), false);
     assert.equal(result.stdout.includes(accountId), false);
