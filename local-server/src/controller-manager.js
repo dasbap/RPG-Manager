@@ -50,9 +50,9 @@ async function withStartLock(root, callback) {
   }
 }
 
-async function gameConfiguration(projectDirectory) {
-  if (process.platform !== "win32") throw new Error("Le lancement et la capture du contrôleur graphique sont actuellement pris en charge sous Windows uniquement.");
-  const configuredRoot = process.env.RPG_GAME_ROOT;
+export async function resolveGameConfiguration({ projectDirectory = "projects/authored", platform = process.platform, env = process.env }) {
+  if (platform !== "win32") throw new Error("Le lancement et la capture du contrôleur graphique sont actuellement pris en charge sous Windows uniquement.");
+  const configuredRoot = env.RPG_GAME_ROOT;
   if (!configuredRoot) throw new Error("Définissez RPG_GAME_ROOT vers la racine du dépôt dasbap/jeux_RPG.");
   const gameRoot = await realpath(path.resolve(configuredRoot));
   const modulePath = await realpath(path.join(gameRoot, "jeuxRPG", "multiplayer", "controller.py"));
@@ -105,7 +105,7 @@ export async function startController({ root, projectDirectory = "projects/autho
     if (await isManagedProcess(current)) {
       return { ...current, status: "running", already_running: true, output: await readLog(root) };
     }
-    const config = await gameConfiguration(projectDirectory);
+    const config = await resolveGameConfiguration({ projectDirectory });
     const directory = stateDirectory(root);
     const logPath = path.join(directory, "controller.log");
     const logHandle = await open(logPath, "a", 0o600);
