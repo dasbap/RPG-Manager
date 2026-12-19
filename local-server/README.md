@@ -70,6 +70,10 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les lectures sont limitées à 200 Ko par fichier.
 - Les écritures sont refusées sur `main`, `master`, `prod` et `production`.
 - Les commandes shell arbitraires ne sont pas exposées.
+- `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
+- Les commandes sont lancées sans shell via `execFile` ; les arguments ne sont jamais interprétés comme du code PowerShell.
+- Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
+- Le mode PowerShell est une syntaxe de commandes limitée, pas un interpréteur PowerShell général.
 - Les tests sont limités aux scripts `typecheck` et `test` des dossiers `server/` et `local-server/`.
 
 Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable directement par un plugin ChatGPT hébergé dans le cloud. Pour que ChatGPT l'utilise, il faut un client ou un pont local compatible qui expose réellement le serveur au client distant. Le serveur Cloudflare existant reste indépendant et continue de gérer les opérations GitHub.
