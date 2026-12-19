@@ -14,6 +14,7 @@ const cancelPath = path.join(stateDirectory, `${id}.cancel`);
 const logPath = path.join(stateDirectory, `${id}.log`);
 let child;
 let stopping = false;
+let stopPromise;
 let cancelCheck;
 
 async function update(patch) {
@@ -26,20 +27,31 @@ async function update(patch) {
 
 async function stop(signal = "SIGTERM") {
   if (stopping) return;
-  stopping = true;
-  if (!child || child.exitCode !== null) return;
-  if (process.platform === "win32") {
-    try {
-      await execFileAsync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, timeout: 15000 });
-    } catch (error) {
-      if (error.code !== 128) throw error;
+  if (stopPromise) return stopPromise;
+  if (!child || child.exitCode !== null) {
+    stopping = true;
+    return;
+  }
+  stopPromise = (async () => {
+    if (process.platform === "win32") {
+      try {
+        await execFileAsync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { windowsHide: true, timeout: 15000 });
+      } catch (error) {
+        if (error.code !== 128) throw error;
+      }
+    } else {
+      try {
+        process.kill(-child.pid, signal);
+      } catch (error) {
+        if (error.code !== "ESRCH") throw error;
+      }
     }
-  } else {
-    try {
-      process.kill(-child.pid, signal);
-    } catch (error) {
-      if (error.code !== "ESRCH") throw error;
-    }
+    stopping = true;
+  })();
+  try {
+    await stopPromise;
+  } finally {
+    if (!stopping) stopPromise = undefined;
   }
 }
 
