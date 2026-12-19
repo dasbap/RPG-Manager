@@ -61,7 +61,13 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
-| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |\n| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |\n| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |\n| `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |\n| `get_sandbox_task_status` | Consulte l’état et les dernières sorties d’une tâche |\n| `wait_sandbox_task` | Attend une tâche avec timeout et reprise par identifiant |\n| `cancel_sandbox_task` | Demande l’arrêt d’une tâche en cours |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |
+| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
+| `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |
+| `get_sandbox_task_status` | Consulte l’état et les dernières sorties d’une tâche |
+| `wait_sandbox_task` | Attend une tâche avec timeout et reprise par identifiant |
+| `cancel_sandbox_task` | Demande l’arrêt d’une tâche en cours |
 
 ## Sécurité et limites
 
