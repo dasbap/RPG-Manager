@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test",
-    "typecheck": "node --check src/index.js && node --check src/security.js && node --check src/command-executor.js && node --check src/workflow-monitor.js"
+    "typecheck": "node --check src/index.js && node --check src/security.js && node --check src/command-executor.js && node --check src/workflow-monitor.js && node --check src/sandbox-task-manager.js && node --check src/sandbox-task-runner.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",
