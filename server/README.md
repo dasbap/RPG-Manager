@@ -20,7 +20,7 @@ L'application GitHub OAuth sert uniquement à authentifier l'identité. Le Worke
 - Rechercher dans le code source.
 - Lister les issues et pull requests, et consulter le détail d'une PR.
 - Créer des issues et des branches dédiées.
-- Supprimer une branche après confirmation explicite, uniquement si elle n'est ni par défaut, ni protégée, ni liée à une PR ouverte.
+- Supprimer une branche après confirmation explicite, dans `dasbap/RPG-Manager` ou `dasbap/jeux_RPG`, uniquement si elle n'est ni par défaut, ni protégée, ni liée à une PR ouverte. Sans dépôt explicite, le serveur utilise `GITHUB_REPOSITORY`.
 - Écrire un fichier ou un commit sur une branche non protégée.
 - Ouvrir une pull request sans la fusionner.
 - Consulter les exécutions GitHub Actions.
@@ -118,8 +118,8 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 - Le dépôt cible est défini côté serveur et ne peut pas être choisi par l'appelant.
 - Les chemins traversants et les fichiers de secrets sont refusés.
 - Les écritures et suppressions sont bloquées sur `main`, `master`, `prod` et `production`.
-- `delete_branch` exige `confirm: true`, vérifie la branche par défaut et la protection GitHub, et refuse toute branche utilisée par une PR ouverte.
-- Les opérations de fusion, de suppression, d'exécution de commandes et de déploiement sont absentes.
+- `delete_branch` exige `confirm: true`, accepte uniquement les dépôts `dasbap/RPG-Manager` et `dasbap/jeux_RPG`, vérifie la branche par défaut et la protection GitHub, et refuse toute branche utilisée par une PR ouverte.
+- Les opérations de fusion, de suppression de dépôt, d'exécution de commandes et de déploiement sont absentes.
 - Le seul workflow déclenchable est `lint.yml`, jamais les workflows Vercel.
 
 ## Outils MCP
