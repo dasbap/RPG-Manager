@@ -78,7 +78,7 @@ async function walk(directory, relative = "", results = []) {
   return results;
 }
 
-function matchesGitHubRepository(remote, expectedRepository) {
+export function matchesGitHubRepository(remote, expectedRepository) {
   let actual;
   const scp = /^git@github\.com:([^/]+\/[^/]+?)(?:\.git)?$/i.exec(remote.trim());
   if (scp) {
