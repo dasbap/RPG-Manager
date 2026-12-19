@@ -18,7 +18,7 @@ function response(value: unknown, status = 200) {
 }
 
 describe("deleteRepositoryBranch", () => {
-  it("deletes an unprotected branch with no open pull request", async () => {
+  it("deletes an unprotected branch with no associated pull request", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ default_branch: "main" }))
       .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
@@ -26,30 +26,74 @@ describe("deleteRepositoryBranch", () => {
       .mockResolvedValueOnce(response(null, 204));
     vi.stubGlobal("fetch", fetchMock);
 
-    await expect(deleteRepositoryBranch(env, "feat/old-work")).resolves.toEqual({
+    await expect(deleteRepositoryBranch(env, "feat/old-work")).resolves.toMatchObject({
       repository: "dasbap/jeux_RPG",
       branch: "feat/old-work",
       deleted: true,
-      open_pull_requests: 0
+      open_pull_requests: 0,
+      closed_pull_requests: 0,
+      merged_pull_requests: 0
     });
     expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(String(fetchMock.mock.calls[2][0])).toContain("state=all");
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe("DELETE");
   });
 
-  it("deletes from the explicitly selected RPG Manager repository", async () => {
+  it("deletes a branch whose associated pull request was merged", async () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(response({ default_branch: "main" }))
       .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
-      .mockResolvedValueOnce(response([]))
+      .mockResolvedValueOnce(response([{ number: 9, state: "closed", merged_at: "2026-12-19T22:49:18Z" }]))
       .mockResolvedValueOnce(response(null, 204));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work")).resolves.toMatchObject({
+      deleted: true,
+      closed_pull_requests: 1,
+      merged_pull_requests: 1,
+      closed_unmerged_pull_requests: 0
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("refuses a branch linked to a closed unmerged pull request", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
+      .mockResolvedValueOnce(response([{ number: 10, state: "closed", merged_at: null }]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work")).rejects.toThrow("closed, unmerged");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("refuses a branch linked to an open pull request even if another was merged", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
+      .mockResolvedValueOnce(response([
+        { number: 9, state: "closed", merged_at: "2026-12-19T22:49:18Z" },
+        { number: 11, state: "open", merged_at: null }
+      ]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work")).rejects.toThrow("open pull request");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("deletes from the explicitly selected RPG Manager repository", async () => {
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url.endsWith("/repos/dasbap/RPG-Manager")) return Promise.resolve(response({ default_branch: "main" }));
+      if (String(url).includes("/branches/")) return Promise.resolve(response({ name: "feat/old-work", protected: false }));
+      if (String(url).includes("/pulls?")) return Promise.resolve(response([]));
+      return Promise.resolve(response(null, 204));
+    });
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(deleteRepositoryBranch(env, "feat/old-work", "dasbap/RPG-Manager")).resolves.toMatchObject({
       repository: "dasbap/RPG-Manager",
-      branch: "feat/old-work",
       deleted: true
     });
-    expect(fetchMock).toHaveBeenCalledTimes(4);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/repos/dasbap/RPG-Manager");
   });
 
@@ -92,16 +136,5 @@ describe("deleteRepositoryBranch", () => {
 
     await expect(deleteRepositoryBranch(env, "feat/protected")).rejects.toThrow("Protected branches");
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("refuses a branch used by an open pull request", async () => {
-    const fetchMock = vi.fn()
-      .mockResolvedValueOnce(response({ default_branch: "main" }))
-      .mockResolvedValueOnce(response({ name: "feat/in-progress", protected: false }))
-      .mockResolvedValueOnce(response([{ number: 12 }]));
-    vi.stubGlobal("fetch", fetchMock);
-
-    await expect(deleteRepositoryBranch(env, "feat/in-progress")).rejects.toThrow("open pull request");
-    expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });

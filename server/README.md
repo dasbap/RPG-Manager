@@ -20,7 +20,7 @@ L'application GitHub OAuth sert uniquement à authentifier l'identité. Le Worke
 - Rechercher dans le code source.
 - Lister les issues et pull requests, et consulter le détail d'une PR.
 - Créer des issues et des branches dédiées.
-- Supprimer une branche après confirmation explicite, dans `dasbap/RPG-Manager` ou `dasbap/jeux_RPG`, uniquement si elle n'est ni par défaut, ni protégée, ni liée à une PR ouverte.
+- Purger une branche après confirmation explicite, dans `dasbap/RPG-Manager` ou `dasbap/jeux_RPG` : refus des branches par défaut/protégées, des PR ouvertes et des PR fermées sans fusion ; les PR fusionnées sont prises en compte et n'empêchent pas la purge.
 - Écrire un fichier ou un commit sur une branche non protégée.
 - Ouvrir une pull request sans la fusionner.
 - Consulter les exécutions GitHub Actions.
@@ -120,7 +120,7 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 - Le dépôt cible est défini côté serveur et ne peut pas être choisi par l'appelant.
 - Les chemins traversants et les fichiers de secrets sont refusés.
 - Les écritures et suppressions sont bloquées sur `main`, `master`, `prod` et `production`.
-- `delete_branch` exige `confirm: true`, limite les dépôts autorisés et refuse les branches par défaut, protégées ou liées à une PR ouverte.
+- `delete_branch` exige `confirm: true`, limite les dépôts autorisés, examine toutes les PR associées (pagination), refuse les PR ouvertes et les PR fermées sans fusion, et autorise les branches dont les PR associées sont toutes fusionnées.
 - Les opérations de fusion, de suppression de dépôt et d'exécution de commandes arbitraires sont absentes.
 - Les workflows Vercel ne peuvent pas être déclenchés.
 
