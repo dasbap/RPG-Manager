@@ -4,7 +4,7 @@ type OAuthApi = {
   parseAuthRequest(request: Request): Promise<unknown>;
   describeConsent(request: unknown): Promise<{ clientName: string; clientDomain?: string; redirectHost: string; redirectIsLoopback: boolean; scope: string[] }>;
   beginConsent(request: unknown): Promise<{ handle: string; headers: Headers }>;
-  approveConsent(request: Request, handle: string): Promise<{ request: unknown; headers: Headers }>;
+  approveConsent(request: Request, handle: string, options?: { scope?: string[] }): Promise<{ request: { scope: string[] }; headers: Headers }>;
   denyConsent(request: Request, handle: string): Promise<{ headers: Headers }>;
   beginUpstream(request: unknown, options: { data: { verifier: string }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
   finishUpstream<T>(request: Request): Promise<{ request: unknown; data: T; headers: Headers }>;
@@ -68,7 +68,7 @@ export async function handleAuthorization(request: Request, env: AuthEnv): Promi
     return new Response(null, { status: 302, headers: denied.headers });
   }
 
-  const approved = await oauth.approveConsent(request, handle);
+  const approved = await oauth.approveConsent(request, handle, { scope: form.getAll("scope").map(String) });
   const verifier = crypto.randomUUID() + crypto.randomUUID();
   const upstream = await oauth.beginUpstream(approved.request, {
     data: { verifier },
@@ -132,7 +132,7 @@ export async function handleGitHubCallback(request: Request, env: AuthEnv): Prom
     request: original,
     userId: String(user.id),
     metadata: {},
-    scope: (original as { scope: string[] }).scope,
+    scope: original.scope,
     props: { login: user.login, githubUserId: String(user.id) }
   });
   headers.set("Location", redirectTo);
