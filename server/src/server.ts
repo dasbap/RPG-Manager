@@ -189,9 +189,10 @@ export function createServer(env: Env): McpServer {
     description: "Delete a GitHub branch after explicit confirmation. Refuses default/protected branches and branches with an open pull request.",
     inputSchema: {
       branch: z.string().min(1).max(240),
+      repository: z.enum(["dasbap/RPG-Manager", "dasbap/jeux_RPG"]).optional(),
       confirm: z.literal(true)
     }
-  }, async ({ branch }) => result(await deleteRepositoryBranch(env, branch)));
+  }, async ({ branch, repository }) => result(await deleteRepositoryBranch(env, branch, repository)));
 
   server.registerTool("commit_repository_file", {
     description: "Create or update a UTF-8 file on a dedicated branch. Protected branches and secret-file paths are blocked.",
