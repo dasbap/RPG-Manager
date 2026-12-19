@@ -45,7 +45,7 @@ export async function deployCloudflareLocal({
   };
 
   try {
-    const command = windows ? cloudflareEnv.ComSpec || "cmd.exe" : "npm";
+    const command = windows ? baseEnv.ComSpec || "cmd.exe" : "npm";
     const args = windows ? ["/d", "/s", "/c", "npm.cmd run deploy"] : ["run", "deploy"];
     const { stdout, stderr } = await execute(command, args, options);
     return {
