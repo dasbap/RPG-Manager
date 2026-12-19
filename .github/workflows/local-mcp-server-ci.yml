@@ -1,0 +1,28 @@
+name: RPG Manager Local MCP CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/local-mcp-server
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: local-server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: local-server/package.json
+      - run: npm install --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
