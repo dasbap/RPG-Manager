@@ -124,7 +124,7 @@ function assertBranchName(branch) {
   }
 }
 
-export function registerWorkspaceTools(server, pluginRoot) {
+export function registerWorkspaceTools(server, pluginRoot, { testCommandRunner = execFileAsync } = {}) {
   server.registerTool("get_workspace_overview", {
     description: "Affiche le chemin, la branche, l'état Git et les principaux dossiers du dépôt local sélectionné.",
     inputSchema: { repository: repositorySchema }
@@ -326,7 +326,7 @@ export function registerWorkspaceTools(server, pluginRoot) {
       args = ["-m", "pytest", "-q"];
       if (test_path) args.push(test_path);
     }
-    const { stdout, stderr } = await execFileAsync(command, args, {
+    const { stdout, stderr } = await testCommandRunner(command, args, {
       cwd, windowsHide: true, timeout: 120000, maxBuffer: 2 * 1024 * 1024
     });
     return result({ repository, suite, success: true, command, args, stdout: stdout.slice(-30000), stderr: stderr.slice(-10000) });
