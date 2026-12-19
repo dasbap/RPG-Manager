@@ -1,12 +1,12 @@
 const secretFilePatterns = [
-  /^\.env(?:\..*)?$/i,
-  /^\.dev\.vars$/i,
+  /(^|\/)\.env(?:\..*)?$/i,
+  /(^|\/)\.dev\.vars$/i,
   /(^|\/)(?:id_rsa|id_ed25519|credentials(?:\.[^/]*)?)$/i,
   /\.(?:pem|key|p12|pfx)$/i
 ];
 
 export function isValidRepository(value: string): boolean {
-  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(value);
+  return /^[A-Za-z0-9_-][A-Za-z0-9_.-]*\/[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(value) && !value.includes("..");
 }
 
 export function isSafeRepositoryPath(value: string): boolean {
