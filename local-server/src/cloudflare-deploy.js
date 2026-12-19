@@ -30,10 +30,15 @@ export async function deployCloudflareLocal({
     .map(([, value]) => value)
     .filter((value) => value.length > 3);
   const redact = (value) => secretValues.reduce((output, secret) => output.split(secret).join("[REDACTED]"), value);
+  const childEnv = {
+    ...baseEnv,
+    CLOUDFLARE_API_TOKEN: cloudflareEnv.CLOUDFLARE_API_TOKEN,
+    CLOUDFLARE_ACCOUNT_ID: cloudflareEnv.CLOUDFLARE_ACCOUNT_ID
+  };
   const windows = platform === "win32";
   const options = {
     cwd: serverDirectory,
-    env: cloudflareEnv,
+    env: childEnv,
     windowsHide: true,
     timeout: 180000,
     maxBuffer: 2 * 1024 * 1024
