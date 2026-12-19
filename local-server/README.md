@@ -108,7 +108,7 @@ Le serveur recherche les fichiers suivants, sans en afficher le contenu :
 - `server/.env`
 - `server/.env.local`
 
-L'outil refuse le déploiement si les variables sont absentes, si la branche active n'est pas `main), ou si le dépôt contient des modifications non commitées. Il lance uniquement `npm run deploy` dans `server/`, avec un délai maximal de trois minutes. Les valeurs des variables sensibles sont masquées dans les sorties retournées.
+L'outil refuse le déploiement si les variables sont absentes, si la branche active n'est pas `main`, ou si le dépôt contient des modifications non commitées. Il lance uniquement `npm run deploy` dans `server/`, avec un délai maximal de trois minutes. Les valeurs des variables sensibles sont masquées dans les sorties retournées.
 
 Exemple d'appel MCP :
 
