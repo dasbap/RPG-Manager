@@ -3,7 +3,8 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, writeFile, realpath, stat, lstat } from "node:fs/promises";
+import { loadCloudflareEnvironment } from "./cloudflare-env.js";
+import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
@@ -243,24 +244,12 @@ server.registerTool("deploy_cloudflare_local", {
     throw new Error("Déploiement refusé : le dépôt local doit être propre.");
   }
   const serverDirectory = await ensureInsideRoot(path.join(root, "server"));
-  const envFiles = [
-    path.join(root, ".env"),
-    path.join(root, ".env.local"),
-    path.join(serverDirectory, ".env"),
-    path.join(serverDirectory, ".env.local")
-  ];
-  for (const envFile of envFiles) {
-    try {
-      const info = await lstat(envFile);
-      if (info.isFile() && !info.isSymbolicLink()) process.loadEnvFile(envFile);
-    } catch (error) {
-      if (error?.code !== "ENOENT") throw new Error("Impossible de charger la configuration locale Cloudflare.");
-    }
-  }
-  if (!process.env.CLOUDFLARE_API_TOKEN || !process.env.CLOUDFLARE_ACCOUNT_ID) {
-    throw new Error("Variables Cloudflare manquantes. Vérifie CLOUDFLARE_API_TOKEN et CLOUDFLARE_ACCOUNT_ID dans un fichier .env local.");
-  }
-  const secretValues = Object.entries(process.env)
+  const cloudflareEnv = await loadCloudflareEnvironment({
+    root,
+    serverDirectory,
+    baseEnv: process.env
+  });
+  const secretValues = Object.entries(cloudflareEnv)
     .filter(([name, value]) => value && /TOKEN|SECRET|PASSWORD|PRIVATE|ACCOUNT_ID|API_KEY/i.test(name))
     .map(([, value]) => value)
     .filter((value) => value.length > 3);
@@ -268,7 +257,7 @@ server.registerTool("deploy_cloudflare_local", {
   try {
     const { stdout, stderr } = await execFileAsync("npm", ["run", "deploy"], {
       cwd: serverDirectory,
-      env: process.env,
+      env: cloudflareEnv,
       windowsHide: true,
       timeout: 180000,
       maxBuffer: 2 * 1024 * 1024
