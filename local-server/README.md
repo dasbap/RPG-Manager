@@ -61,7 +61,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
-| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |\n| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |\n| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |\n| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |\n| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |\n| `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |\n| `get_sandbox_task_status` | Consulte l’état et les dernières sorties d’une tâche |\n| `wait_sandbox_task` | Attend une tâche avec timeout et reprise par identifiant |\n| `cancel_sandbox_task` | Demande l’arrêt d’une tâche en cours |
 
 ## Sécurité et limites
 
@@ -94,3 +94,13 @@ La procédure d'installation, de configuration, de diagnostic et de démarrage d
 - Pour reprendre, rappeler `wait_workflow` avec la même URL. Aucun suivi en arrière-plan n’est conservé entre les appels.
 - Définir `GITHUB_TOKEN` dans l’environnement du serveur pour consulter les workflows de dépôts privés et bénéficier des limites d’API authentifiées. Sans jeton, seuls les dépôts accessibles publiquement peuvent être consultés.
 - Seules les URL HTTPS de runs GitHub Actions sont acceptées ; les URL externes sont refusées.
+
+## Tâches sandbox persistantes
+
+- `start_sandbox_task` lance uniquement `npm run test` ou `npm run typecheck` dans `server/` ou `local-server/`, puis retourne un `task_id`.
+- Le processus est détaché du serveur MCP et les états/sorties sont enregistrés dans un dossier temporaire propre à la racine du dépôt.
+- `get_sandbox_task_status` retourne l'état et les dernières 30 Ko de sortie.
+- `wait_sandbox_task` attend jusqu'à 300 secondes (60 par défaut). Un timeout libère l'appel, ne tue pas la tâche et permet de reprendre avec le même `task_id`.
+- `cancel_sandbox_task` demande explicitement l'arrêt du processus.
+- Les tâches sont limitées aux scripts approuvés ; aucune commande arbitraire ou shell fourni par l'utilisateur n'est accepté.
+- Les tâches terminées restent consultables tant que les fichiers d'état du dossier temporaire ne sont pas nettoyés par le système.
