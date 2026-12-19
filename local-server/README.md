@@ -61,7 +61,8 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
-| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |\n| `run_powershell_sandbox` | Console à syntaxe PowerShell limitée, adossée au même exécuteur sécurisé |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `run_powershell_sandbox` | Console à syntaxe PowerShell limitée, adossée au même exécuteur sécurisé |
 | `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |
 | `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
 | `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |
