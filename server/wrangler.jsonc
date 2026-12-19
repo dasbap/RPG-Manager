@@ -14,5 +14,11 @@
     "GITHUB_REPOSITORY": "dasbap/jeux_RPG",
     "MCP_RESOURCE": "https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/mcp",
     "ALLOWED_GITHUB_LOGIN": "dasbap"
-  }
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "20ba6c75d2c24ce9a4377cc90ce29b15"
+    }
+  ]
 }
