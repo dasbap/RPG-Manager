@@ -62,6 +62,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
 | `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `run_powershell_sandbox` | Console à syntaxe PowerShell limitée, adossée au même exécuteur sécurisé |
 | `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |
 | `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
 | `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |
@@ -113,6 +114,23 @@ La procédure d'installation, de configuration, de diagnostic et de démarrage d
 - Les tâches sont limitées aux scripts approuvés ; aucune commande arbitraire ou shell fourni par l'utilisateur n'est accepté.
 - Les tâches terminées restent consultables tant que les fichiers d'état du dossier temporaire ne sont pas nettoyés par le système.
 
+
+## Console PowerShell restreinte
+
+L'outil MCP `run_powershell_sandbox` fournit des noms de commandes PowerShell familiers tout en réutilisant `execute_local_command` et ses contrôles de sécurité. Il ne lance pas PowerShell et n'accepte ni scripts arbitraires, ni pipelines, ni redirections.
+
+Exemples d'appels MCP :
+
+```json
+{"command":"Get-Location","args":[]}
+{"command":"Get-ChildItem","args":["src"]}
+{"command":"Get-Content","args":["src/index.js"]}
+{"command":"Select-String","args":["registerTool","src/index.js"]}
+{"command":"git","args":["status"]}
+{"command":"npm","args":["run","test"],"working_directory":"local-server"}
+```
+
+Les commandes de lecture et de recherche restent confinées à la racine du dépôt, refusent les liens symboliques et les chemins sensibles. Git reste limité à `status`, `diff` et `log`. Les scripts npm sont limités aux scripts approuvés dans `server/` et `local-server/`. Les arguments contenant des opérateurs shell ou des caractères de contrôle sont refusés.
 
 ## Contrôleur graphique Windows
 
