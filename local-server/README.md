@@ -73,3 +73,8 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les tests sont limités aux scripts `typecheck` et `test` des dossiers `server/` et `local-server/`.
 
 Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable directement par un plugin ChatGPT hébergé dans le cloud. Pour que ChatGPT l'utilise, il faut un client ou un pont local compatible qui expose réellement le serveur au client distant. Le serveur Cloudflare existant reste indépendant et continue de gérer les opérations GitHub.
+
+
+## Déploiement du tunnel local
+
+La procédure d'installation, de configuration, de diagnostic et de démarrage du tunnel utilisé pour connecter RPG Manager Local est documentée dans [`skills/rpg-manager-local-tunnel/SKILL.md`](skills/rpg-manager-local-tunnel/SKILL.md).
