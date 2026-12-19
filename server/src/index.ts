@@ -4,11 +4,6 @@ import { createServer } from "./server";
 import { authorizationErrorResponse, handleAuthorization, handleGitHubCallback, type AuthEnv } from "./auth";
 import type { Env } from "./github";
 
-type OAuthRequestContext = ExecutionContext & {
-  props?: { login?: string; githubUserId?: string };
-  auth?: { scope: string[] };
-};
-
 type WorkerEnv = Env & AuthEnv & {
   MCP_RESOURCE: string;
   ALLOWED_GITHUB_LOGIN: string;
@@ -36,14 +31,18 @@ async function defaultHandler(request: Request, env: WorkerEnv): Promise<Respons
 export default new OAuthProvider<WorkerEnv>({
   apiRoute: "/mcp",
   apiHandler: {
-    async fetch(request: Request, env: WorkerEnv, ctx: OAuthRequestContext): Promise<Response> {
-      const login = ctx.props?.login;
-      const githubUserId = ctx.props?.githubUserId;
+    async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> {
+      const oauthContext = ctx as ExecutionContext & {
+        props?: { login?: string; githubUserId?: string };
+        auth?: { scope: string[] };
+      };
+      const login = oauthContext.props?.login;
+      const githubUserId = oauthContext.props?.githubUserId;
       if (
         !login ||
         !githubUserId ||
         login.toLowerCase() !== env.ALLOWED_GITHUB_LOGIN.toLowerCase() ||
-        !ctx.auth?.scope.includes("mcp:access")
+        !oauthContext.auth?.scope.includes("mcp:access")
       ) {
         return new Response("Forbidden", { status: 403 });
       }
