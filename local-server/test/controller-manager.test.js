@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, writeFile, symlink, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, symlink, rm, realpath } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { startController, getControllerStatus, stopController, captureControllerWindow, resolveGameConfiguration } from "../src/controller-manager.js";
@@ -41,7 +41,7 @@ test("controller configuration resolves the game root and default project", asyn
       platform: "win32",
       env: { RPG_GAME_ROOT: f.gameRoot }
     });
-    assert.equal(config.gameRoot, f.gameRoot);
+    assert.equal(config.gameRoot, await realpath(f.gameRoot));
     assert.equal(config.projectDirectory, path.join("projects", "authored"));
   } finally {
     await f.cleanup();
@@ -165,7 +165,7 @@ function managedRuntime(gameRoot, overrides = {}) {
     platform: "win32",
     env: { RPG_GAME_ROOT: gameRoot, RPG_MANAGER_PYTHON: "python.exe" },
     isProcessAlive: () => true,
-    getProcessCommandLine: async () => "python -m jeuxRPG.multiplayer.controller projects/authored",
+    getProcessCommandLine: async () => `python -m jeuxRPG.multiplayer.controller ${path.join("projects", "authored")}`,
     ...overrides
   };
 }
