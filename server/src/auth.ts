@@ -8,7 +8,7 @@ type OAuthApi = {
   beginConsent(request: ParsedAuthRequest): Promise<{ handle: string; headers: Headers }>;
   approveConsent(request: Request, handle: string, options?: { scope?: string[] }): Promise<{ request: ParsedAuthRequest; headers: Headers }>;
   denyConsent(request: Request, handle: string): Promise<{ headers: Headers }>;
-  beginUpstream(request: ParsedAuthRequest, options: { data: { verifier: string; scopes: string[] }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
+  beginUpstream(request: ParsedAuthRequest, options: { data: { verifier: string }; headers: Headers }): Promise<{ state: string; headers: Headers }>;
   finishUpstream<T>(request: Request): Promise<{ request: ParsedAuthRequest; data: T; headers: Headers }>;
   completeAuthorization(input: { request: ParsedAuthRequest; userId: string; metadata: Record<string, never>; scope: string[]; props: { login: string; githubUserId: string } }): Promise<{ redirectTo: string }>;
 };
