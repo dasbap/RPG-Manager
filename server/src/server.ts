@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { encodeBase64, getRepository, githubRequest, readRepositoryFile, type Env } from "./github";
+import { deleteRepositoryBranch, encodeBase64, getRepository, githubRequest, readRepositoryFile, type Env } from "./github";
 import { encodeGitHubPath, isSafeRepositoryPath, isWritableBranch } from "./security";
 
 type GitHubIssue = {
@@ -184,6 +184,14 @@ export function createServer(env: Env): McpServer {
     });
     return result({ branch: created.ref, sha: created.object.sha, base_ref });
   });
+
+  server.registerTool("delete_branch", {
+    description: "Delete a GitHub branch after explicit confirmation. Refuses default/protected branches and branches with an open pull request.",
+    inputSchema: {
+      branch: z.string().min(1).max(240),
+      confirm: z.literal(true)
+    }
+  }, async ({ branch }) => result(await deleteRepositoryBranch(env, branch)));
 
   server.registerTool("commit_repository_file", {
     description: "Create or update a UTF-8 file on a dedicated branch. Protected branches and secret-file paths are blocked.",
