@@ -1,39 +1,64 @@
+import { OAuthProvider } from "@cloudflare/workers-oauth-provider";
 import { createMcpHandler } from "agents/mcp/server";
 import { createServer } from "./server";
-import { matchesBearerToken } from "./security";
+import { authorizationErrorResponse, handleAuthorization, handleGitHubCallback, type AuthEnv } from "./auth";
 import type { Env } from "./github";
 
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
+type OAuthRequestContext = ExecutionContext & {
+  props?: { login?: string; githubUserId?: string };
+  auth?: { scope: string[] };
+};
+
+type WorkerEnv = Env & AuthEnv & {
+  MCP_RESOURCE: string;
+  ALLOWED_GITHUB_LOGIN: string;
+};
+
+const mcpHandler = createMcpHandler((env: WorkerEnv) => createServer(env));
+
+async function defaultHandler(request: Request, env: WorkerEnv): Promise<Response> {
+  const { pathname } = new URL(request.url);
+
+  if (pathname === "/health" && request.method === "GET") {
+    return Response.json({ status: "ok", service: "rpg-manager-mcp" }, {
+      headers: { "Cache-Control": "no-store" }
+    });
+  }
+
+  try {
+    if (pathname === "/authorize") return await handleAuthorization(request, env);
+    if (pathname === "/callback") return await handleGitHubCallback(request, env);
+    return new Response("Not found", { status: 404 });
+  } catch (error) {
+    return authorizationErrorResponse(error);
+  }
 }
 
-export default {
-  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(request.url);
-
-    if (url.pathname === "/health" && request.method === "GET") {
-      return jsonResponse({ status: "ok", service: "rpg-manager-mcp" });
+export default new OAuthProvider<WorkerEnv>({
+  apiRoute: "/mcp",
+  apiHandler: {
+    async fetch(request: Request, env: WorkerEnv, ctx: OAuthRequestContext): Promise<Response> {
+      const login = ctx.props?.login;
+      const githubUserId = ctx.props?.githubUserId;
+      if (
+        !login ||
+        !githubUserId ||
+        login.toLowerCase() !== env.ALLOWED_GITHUB_LOGIN.toLowerCase() ||
+        !ctx.auth?.scope.includes("mcp:access")
+      ) {
+        return new Response("Forbidden", { status: 403 });
+      }
+      return mcpHandler(request, env, ctx);
     }
-
-    if (url.pathname !== "/mcp") {
-      return jsonResponse({ error: "Not found" }, 404);
-    }
-
-    if (!["GET", "POST", "DELETE"].includes(request.method)) {
-      return jsonResponse({ error: "Method not allowed" }, 405);
-    }
-
-    if (!matchesBearerToken(request.headers.get("Authorization"), env.MCP_ACCESS_TOKEN)) {
-      return jsonResponse({ error: "Unauthorized" }, 401);
-    }
-
-    if (!env.GITHUB_TOKEN || !env.GITHUB_REPOSITORY) {
-      return jsonResponse({ error: "Server configuration is incomplete" }, 503);
-    }
-
-    return createMcpHandler(() => createServer(env))(request, env, ctx);
-  }
-};
+  },
+  defaultHandler,
+  authorizeEndpoint: "/authorize",
+  tokenEndpoint: "/oauth/token",
+  scopesSupported: ["mcp:access", "offline_access"],
+  requiredScopes: ["mcp:access"],
+  resourceMetadata: {
+    resource: "https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/mcp",
+    authorization_servers: ["https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev"]
+  },
+  clientIdMetadataDocumentEnabled: true
+});
