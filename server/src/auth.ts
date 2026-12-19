@@ -132,7 +132,7 @@ export async function handleGitHubCallback(request: Request, env: AuthEnv): Prom
     request: original,
     userId: String(user.id),
     metadata: {},
-    scope: ["mcp:access"],
+    scope: (original as { scope: string[] }).scope,
     props: { login: user.login, githubUserId: String(user.id) }
   });
   headers.set("Location", redirectTo);
