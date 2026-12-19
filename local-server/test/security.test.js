@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "../src/security.js";
+import { isProtectedBranch, isSafeRelativePath, isWithinRoot, validateSafeCommand } from "../src/security.js";
 
 test("rejects traversal and absolute paths", () => {
   assert.equal(isSafeRelativePath("../outside.txt"), false);
@@ -27,4 +27,28 @@ test("protects production branches", () => {
 test("checks paths against the repository root", () => {
   assert.equal(isWithinRoot("/repo", "/repo/src/index.js"), true);
   assert.equal(isWithinRoot("/repo", "/outside/index.js"), false);
+});
+
+
+test("allows only explicitly supported command forms", () => {
+  assert.equal(validateSafeCommand("ls", []), "ls");
+  assert.equal(validateSafeCommand("Get-Location", []), "pwd");
+  assert.equal(validateSafeCommand("Get-Content", ["README.md"]), "cat");
+  assert.equal(validateSafeCommand("Select-String", ["needle"]), "grep");
+  assert.equal(validateSafeCommand("git", ["status"]), "git");
+  assert.equal(validateSafeCommand("npm", ["run", "test"]), "npm");
+});
+
+test("rejects shells, arbitrary scripts and unsafe command arguments", () => {
+  assert.throws(() => validateSafeCommand("powershell", ["-Command", "whoami"]));
+  assert.throws(() => validateSafeCommand("cmd", ["/c", "dir"]));
+  assert.throws(() => validateSafeCommand("git", ["status; whoami"]));
+  assert.throws(() => validateSafeCommand("npm", ["install"]));
+  assert.throws(() => validateSafeCommand("node", ["-e", "process.exit(0)"]));
+  assert.throws(() => validateSafeCommand("cat", ["../../secret.txt"]));
+});
+
+test("rejects null bytes and backslash-based paths", () => {
+  assert.equal(isSafeRelativePath("folder\\secret.txt"), false);
+  assert.equal(isSafeRelativePath("folder/secret\\0.txt"), false);
 });

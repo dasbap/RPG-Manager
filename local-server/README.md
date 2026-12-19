@@ -61,6 +61,13 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
 | `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `get_workflow_status` | Consulte immédiatement l’état d’un workflow GitHub Actions |
+| `wait_workflow` | Attend la fin d’un workflow, avec timeout et reprise du suivi |
+| `start_sandbox_task` | Lance un script de test/typecheck en arrière-plan |
+| `get_sandbox_task_status` | Consulte l’état et les dernières sorties d’une tâche |
+| `wait_sandbox_task` | Attend une tâche avec timeout et reprise par identifiant |
+| `cancel_sandbox_task` | Demande l’arrêt d’une tâche en cours |
 
 ## Sécurité et limites
 
@@ -70,6 +77,11 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les lectures sont limitées à 200 Ko par fichier.
 - Les écritures sont refusées sur `main`, `master`, `prod` et `production`.
 - Les commandes shell arbitraires ne sont pas exposées.
+- `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
+- Les commandes sont lancées sans shell avec des arguments séparés ; seul le shim npm Windows utilise un shell avec des arguments fixes issus de la liste blanche, jamais du texte utilisateur.
+- Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
+- Le mode PowerShell est une syntaxe de commandes limitée, pas un interpréteur PowerShell général.
+- Les scripts de test approuvés exécutent le code de test du dépôt : ne les lancer que sur un checkout dont le contenu est digne de confiance.
 - Les tests sont limités aux scripts `typecheck` et `test` des dossiers `server/` et `local-server/`.
 
 Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable directement par un plugin ChatGPT hébergé dans le cloud. Pour que ChatGPT l'utilise, il faut un client ou un pont local compatible qui expose réellement le serveur au client distant. Le serveur Cloudflare existant reste indépendant et continue de gérer les opérations GitHub.
@@ -78,3 +90,25 @@ Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable 
 ## Déploiement du tunnel local
 
 La procédure d'installation, de configuration, de diagnostic et de démarrage du tunnel utilisé pour connecter RPG Manager Local est documentée dans [`skills/rpg-manager-local-tunnel/SKILL.md`](skills/rpg-manager-local-tunnel/SKILL.md).
+
+## Suivi des workflows GitHub Actions
+
+- Fournir l’URL d’un run, au format `https://github.com/{owner}/{repo}/actions/runs/{run_id}`.
+- `get_workflow_status` retourne immédiatement son état.
+- `wait_workflow` attend jusqu’à 300 secondes maximum (60 secondes par défaut).
+- À expiration, l’outil retourne le dernier état connu, `timed_out: true`, `workflow_cancelled: false` et `can_resume: true`. Le workflow n’est jamais annulé par le timeout.
+- Pour reprendre, rappeler `wait_workflow` avec la même URL. Aucun suivi en arrière-plan n’est conservé entre les appels.
+- Définir `GITHUB_TOKEN` dans l’environnement du serveur pour consulter les workflows de dépôts privés et bénéficier des limites d’API authentifiées. Sans jeton, seuls les dépôts accessibles publiquement peuvent être consultés.
+- Seules les URL HTTPS de runs GitHub Actions sont acceptées ; les URL externes sont refusées.
+
+## Tâches sandbox persistantes
+
+- `start_sandbox_task` lance uniquement `npm run test` ou `npm run typecheck` dans `server/` ou `local-server/`, puis retourne un `task_id`.
+- Le processus est détaché du serveur MCP et les états/sorties sont enregistrés dans un dossier temporaire propre à la racine du dépôt.
+- `get_sandbox_task_status` retourne l'état et les dernières 30 Ko de sortie.
+- `wait_sandbox_task` attend jusqu'à 300 secondes (60 par défaut). Un timeout libère l'appel, ne tue pas la tâche et permet de reprendre avec le même `task_id`.
+- `cancel_sandbox_task` écrit une demande d'annulation persistante ; le runner arrête l'arbre de processus (Job via `taskkill /T /F` sous Windows, groupe de processus sous Unix) et ne marque la tâche `cancelled` qu'après la fermeture du processus enfant.
+- Le runner est seul responsable des transitions d'état après son démarrage ; le gestionnaire ne réécrit pas l'état après le lancement, afin d'éviter une course qui pourrait rétablir `pending` après `running`.
+- Malgré son nom, ce mécanisme n'est pas une sandbox de sécurité au niveau du système d'exploitation : les scripts s'exécutent avec les permissions du compte qui lance le serveur MCP. Il isole uniquement le cycle de vie et les arguments des tâches. N'exécuter que du code de confiance.
+- Les tâches sont limitées aux scripts approuvés ; aucune commande arbitraire ou shell fourni par l'utilisateur n'est accepté.
+- Les tâches terminées restent consultables tant que les fichiers d'état du dossier temporaire ne sont pas nettoyés par le système.
