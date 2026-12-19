@@ -112,3 +112,28 @@ La procédure d'installation, de configuration, de diagnostic et de démarrage d
 - Malgré son nom, ce mécanisme n'est pas une sandbox de sécurité au niveau du système d'exploitation : les scripts s'exécutent avec les permissions du compte qui lance le serveur MCP. Il isole uniquement le cycle de vie et les arguments des tâches. N'exécuter que du code de confiance.
 - Les tâches sont limitées aux scripts approuvés ; aucune commande arbitraire ou shell fourni par l'utilisateur n'est accepté.
 - Les tâches terminées restent consultables tant que les fichiers d'état du dossier temporaire ne sont pas nettoyés par le système.
+
+
+## Contrôleur graphique Windows
+
+Le serveur peut démarrer et suivre le contrôleur Tkinter du dépôt de jeu, sans le rattacher à la durée de vie de la session MCP.
+
+- Définir `RPG_GAME_ROOT` vers la racine du dépôt `dasbap/jeux_RPG`.
+- Définir éventuellement `RPG_MANAGER_PYTHON` vers l'exécutable Python de l'environnement du jeu. Par défaut, `pythonw.exe` est utilisé pour ne pas ouvrir une console supplémentaire.
+- `start_controller` démarre `python -m jeuxRPG.multiplayer.controller` avec le dossier de projet demandé (par défaut `projects/authored`).
+- `get_controller_status` retourne le PID, le projet, l'état et les dernières sorties.
+- `stop_controller` demande l'arrêt du processus géré. Il ne cible jamais un PID qui ne correspond pas au module du contrôleur.
+- Le processus et son état restent indépendants des timeouts et reconnexions MCP.
+
+### Accès visuel avec consentement
+
+Une capture est toujours désactivée par défaut. Le parcours obligatoire est :
+
+1. `request_controller_window_access` crée une demande temporaire.
+2. L'utilisateur doit répondre explicitement avec la phrase exacte fournie par la demande.
+3. `authorize_controller_window_access` valide cette confirmation et crée une autorisation à usage unique valable 60 secondes.
+4. `capture_controller_window` consomme l'autorisation avant de capturer uniquement la fenêtre principale du processus contrôleur.
+
+Les demandes non approuvées expirent après 2 minutes. Une autorisation ne peut servir qu'à une capture et ne se renouvelle pas automatiquement. La capture est renvoyée comme image dans la réponse MCP, sans créer de fichier utilisateur persistant. La fenêtre minimisée ou indisponible ne peut pas être capturée. Aucun clic, saisie clavier ou autre contrôle graphique n'est exposé par ces outils ; ces interactions nécessiteraient une permission et une implémentation distinctes.
+
+Les outils ne lisent pas les comptes joueurs ni les événements du serveur de jeu : le Controller est une application graphique d'édition Tkinter, distincte du serveur multijoueur.
