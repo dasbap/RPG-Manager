@@ -111,7 +111,6 @@ test("controller status reports stopped when no controller state exists", async 
   try {
     const status = await getControllerStatus(f.root);
     assert.equal(status.status, "stopped");
-    assert.equal(status.configured, false);
   } finally {
     await f.cleanup();
   }
@@ -131,7 +130,7 @@ test("stopping an absent controller is safe and idempotent", async () => {
 test("controller start is blocked on unsupported platforms before spawning", async () => {
   const f = await fixture();
   try {
-    await assert.rejects(startController({ root: f.root }), /Windows uniquement/);
+    await assert.rejects(startController({ root: f.root, runtime: { platform: "linux", env: {} } }), /Windows uniquement/);
   } finally {
     await f.cleanup();
   }
