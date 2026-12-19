@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isProtectedBranch, isSafeRelativePath, isWithinRoot, validateSafeCommand } from "../src/security.js";
+import { isProtectedBranch, isSafeRelativePath, isWithinRoot, validateSafeCommand, isSafeCommandArgument } from "../src/security.js";
 
 test("rejects traversal and absolute paths", () => {
   assert.equal(isSafeRelativePath("../outside.txt"), false);
@@ -51,4 +51,17 @@ test("rejects shells, arbitrary scripts and unsafe command arguments", () => {
 test("rejects null bytes and backslash-based paths", () => {
   assert.equal(isSafeRelativePath("folder\\secret.txt"), false);
   assert.equal(isSafeRelativePath("folder/secret\\0.txt"), false);
+});
+
+
+test("supports findstr as a safe search alias", () => {
+  assert.equal(validateSafeCommand("findstr", ["needle"]), "grep");
+});
+
+test("rejects shell operators and control characters in sandbox arguments", () => {
+  assert.equal(isSafeCommandArgument("src/index.js"), true);
+  assert.equal(isSafeCommandArgument("file; whoami"), false);
+  assert.equal(isSafeCommandArgument("value | command"), false);
+  assert.equal(isSafeCommandArgument("line\\nnext"), false);
+  assert.equal(isSafeCommandArgument("`whoami`"), false);
 });
