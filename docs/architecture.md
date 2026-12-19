@@ -2,42 +2,37 @@
 
 ## Objectif
 
-RPG Manager est un plugin ChatGPT privé pour travailler sur le jeu `dasbap/jeux_RPG`. Il expose deux domaines de travail distincts : le développement technique du moteur et la création/maintenance du contenu du jeu.
+RPG Manager est un plugin ChatGPT privé consacré au développement technique du dépôt `dasbap/jeux_RPG`. Le périmètre actuel est exclusivement le code source. Le game design et les modifications de contenu (PNJ, quêtes, économie, objets, cartes et événements) sont reportés à une phase ultérieure.
 
-## Mode CODE
+## Périmètre CODE
 
-Responsabilités : code source, architecture, API, client/serveur, réseau P2P, persistance, migrations, sécurité, performances, tests, CI et documentation.
+Responsabilités : architecture, modules, API, client/serveur, réseau P2P, moteur, persistance, bases de données, migrations, sécurité, performances, corrections, tests, CI et documentation technique.
 
-Cycle recommandé :
-1. Inspecter le dépôt et les conventions.
-2. Créer une branche dédiée.
-3. Définir le changement et les critères d'acceptation.
-4. Implémenter et ajouter des tests.
-5. Exécuter les validations disponibles.
-6. Examiner le diff et produire un rapport.
-7. Ouvrir une PR uniquement si demandé ou autorisé.
+## Cycle de développement
 
-## Mode JEU
-
-Responsabilités : PNJ, comportements, dialogues, quêtes, économie, marchands, objets, équipements, artisanat, cartes, zones, bâtiments, événements et équilibrage.
-
-Cycle recommandé :
-1. Inspecter les schémas, éditeurs, données et validateurs existants.
-2. Identifier les entités et références affectées.
-3. Préserver la cohérence du monde et sauvegarder avant les changements destructifs.
-4. Modifier les données via les systèmes de contenu existants.
-5. Exécuter les validations et tests de cohérence.
-6. Rapporter les entités touchées et les résultats.
-
-## Frontière entre les modes
-
-Le mode JEU ne doit pas modifier le moteur pour contourner l'absence d'une capacité. Il signale la capacité manquante et demande l'autorisation de passer en mode CODE. Le mode CODE peut créer une nouvelle capacité éditoriale ; une fois livrée, le mode JEU peut l'utiliser.
+1. Inspecter le dépôt, les instructions, la branche et l'état de travail.
+2. Lire le code concerné, les dépendances, les tests et les conventions.
+3. Définir les critères d'acceptation et les risques.
+4. Créer une branche dédiée, sans modifier directement `main` ou `prod`.
+5. Implémenter le changement dans l'architecture existante.
+6. Ajouter les tests de régression et couvrir les cas limites.
+7. Exécuter les validations pertinentes et examiner les résultats réels.
+8. Examiner le diff, la sécurité, les régressions et la documentation.
+9. Mettre à jour issues/PR lorsque demandé ou autorisé.
+10. Rapporter les fichiers, branche, commits/PR, tests et limites restantes.
 
 ## Contraintes d'exploitation
 
-- Le dépôt du jeu est `dasbap/jeux_RPG`.
-- Le dépôt de ce plugin est `dasbap/RPG-Manager`.
-- Aucun déploiement ou test Vercel tant que le projet Vercel du jeu est en maintenance.
+- Dépôt du jeu : `dasbap/jeux_RPG`.
+- Dépôt du plugin : `dasbap/RPG-Manager`.
+- Aucun déploiement, preview, test ou vérification sur Vercel tant que le projet Vercel du jeu est en maintenance.
+- Le site Vercel n'est pas le runtime du jeu.
 - Pas de Redis ni d'infrastructure payante sans approbation.
-- Pas de modification directe de production sans autorisation explicite.
-- Toute affirmation de test doit être étayée par une exécution réelle.
+- Respecter les choix techniques réellement présents dans le dépôt ; vérifier l'état de Cloudflare D1 avant toute hypothèse.
+- Ne jamais affaiblir l'authentification, les autorisations ou la RLS.
+- Pas de secrets dans les commits, logs ou réponses.
+- Demander confirmation avant toute opération destructive, migration irréversible, modification de production, fusion ou déploiement.
+
+## Évolution future
+
+Le mode JEU pourra être ajouté dans une version ultérieure, avec ses propres outils, validations et autorisations. Il ne fait pas partie du périmètre de la version actuelle.
