@@ -51,5 +51,5 @@ export function validateSafeCommand(command, args = []) {
 
 
 export function isSafeCommandArgument(value) {
-  return typeof value === "string" && value.length <= 500 && !/[\\u0000\\r\\n;&|<>\x60]/.test(value);
+  return typeof value === "string" && value.length <= 500 && !/[\u0000\r\n;&|<>\x60]/.test(value);
 }
