@@ -1,0 +1,28 @@
+name: RPG Manager MCP CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/cloudflare-mcp-server
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm install --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
