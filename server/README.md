@@ -23,22 +23,27 @@ L'application GitHub OAuth sert uniquement à authentifier l'identité. Le Worke
 - Écrire un fichier ou un commit sur une branche non protégée.
 - Ouvrir une pull request sans la fusionner.
 - Consulter les exécutions GitHub Actions.
-- Déclencher uniquement le workflow `lint.yml`.
+- Déclencher le workflow `lint.yml`.
+- Déclencher le déploiement Cloudflare de production via `deploy-cloudflare.yml`, uniquement sur `main` et après confirmation explicite.
 
-Le serveur ne fournit aucune commande shell, aucun accès direct à la machine locale, aucune action de fusion et aucun outil de déploiement. Les workflows Vercel ne figurent pas dans la liste autorisée.
+Le serveur ne fournit aucune commande shell ni aucun accès direct à la machine locale. Le déploiement Cloudflare est déclenché exclusivement par GitHub Actions ; aucune commande arbitraire ou cible de déploiement libre n'est exposée. Les workflows Vercel ne figurent pas dans la liste autorisée.
 
 ## Prérequis
 
 - Node.js 24 ou supérieur.
 - Un compte Cloudflare avec Workers et KV.
 - Une GitHub OAuth App.
-- Un token GitHub fine-grained limité au dépôt `dasbap/jeux_RPG`.
+- Un token GitHub fine-grained disposant des droits nécessaires sur le dépôt `dasbap/RPG-Manager` pour déclencher les workflows Actions.
 
 Permissions GitHub minimales pour le token fine-grained :
 - Contents: Read and write
 - Issues: Read and write
 - Pull requests: Read and write
 - Actions: Read and write
+
+Secrets GitHub requis pour l'environnement `production` :
+- `CLOUDFLARE_API_TOKEN` : token Cloudflare autorisé à déployer le Worker.
+- `CLOUDFLARE_ACCOUNT_ID` : identifiant du compte Cloudflare hébergeant le Worker.
 - Metadata: Read-only
 
 Le token fine-grained est conservé dans un secret Cloudflare Worker. Il ne doit jamais être ajouté au dépôt, à un fichier de configuration versionné ou à un message.
@@ -104,6 +109,8 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler deploy
 ```
 
+Le déploiement depuis ChatGPT utilise le workflow GitHub Actions `.github/workflows/deploy-cloudflare.yml`. Il exécute d'abord `npm ci`, le typecheck et les tests, puis `wrangler deploy`. Le workflow ne peut être déclenché que sur `main` et utilise les secrets de l'environnement GitHub `production`.
+
 Les valeurs sont saisies directement dans le terminal. Ne les partage pas dans le chat et ne les commit pas.
 
 Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/health`, puis connecter ChatGPT à `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/mcp` avec l'authentification OAuth.
@@ -136,3 +143,4 @@ Après déploiement, vérifier `https://rpg-manager-mcp.dasbap-jeux-rpg.workers.
 | `create_pull_request` | Création d'une PR |
 | `list_workflow_runs` | Consultation de la CI |
 | `dispatch_lint_workflow` | Déclenchement du lint |
+| `deploy_cloudflare` | Déploiement Cloudflare de production après confirmation explicite |
