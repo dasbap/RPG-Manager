@@ -98,7 +98,7 @@ export function encodeBase64(value: string): string {
 }
 
 
-export async function deleteRepositoryBranch(env: Env, branch: string, repository = getRepository(env)): Promise<{ repository: string; branch: string; deleted: true; open_pull_requests: 0 }> {
+export async function deleteRepositoryBranch(env: Env, branch: string, repository = getRepository(env)): Promise<{ repository: string; branch: string; deleted: true; open_pull_requests: 0; closed_pull_requests: number; merged_pull_requests: number; closed_unmerged_pull_requests: number }> {
   const allowedRepositories = new Set(["dasbap/RPG-Manager", "dasbap/jeux_RPG"]);
   if (!allowedRepositories.has(repository)) {
     throw new Error("The requested repository is not allowed for branch deletion.");
@@ -123,19 +123,45 @@ export async function deleteRepositoryBranch(env: Env, branch: string, repositor
     throw new Error("Protected branches cannot be deleted.");
   }
 
-  const parameters = new URLSearchParams({
-    state: "open",
-    head: `${owner}:${branch}`,
-    per_page: "100"
-  });
-  const openPullRequests = await githubRequest<Array<{ number: number }>>(
-    targetEnv,
-    `/pulls?${parameters.toString()}`
-  );
+  const pullRequests: Array<{ number: number; state: string; merged_at: string | null }> = [];
+  for (let page = 1; page <= 10; page += 1) {
+    const parameters = new URLSearchParams({
+      state: "all",
+      head: `${owner}:${branch}`,
+      per_page: "100",
+      page: String(page)
+    });
+    const pagePullRequests = await githubRequest<Array<{ number: number; state: string; merged_at: string | null }>>(
+      targetEnv,
+      `/pulls?${parameters.toString()}`
+    );
+    pullRequests.push(...pagePullRequests);
+    if (pagePullRequests.length < 100) break;
+    if (page === 10) {
+      throw new Error("Too many pull requests are associated with this branch to verify safely.");
+    }
+  }
+
+  const openPullRequests = pullRequests.filter((pull) => pull.state === "open");
+  const closedPullRequests = pullRequests.filter((pull) => pull.state === "closed");
+  const mergedPullRequests = closedPullRequests.filter((pull) => pull.merged_at !== null);
+  const closedUnmergedPullRequests = closedPullRequests.filter((pull) => pull.merged_at === null);
+
   if (openPullRequests.length > 0) {
     throw new Error("A branch linked to an open pull request cannot be deleted.");
   }
+  if (closedUnmergedPullRequests.length > 0) {
+    throw new Error("A branch linked to a closed, unmerged pull request requires manual review and cannot be deleted.");
+  }
 
   await githubRequest<void>(targetEnv, `/git/refs/heads/${encodedBranch}`, { method: "DELETE" });
-  return { repository, branch, deleted: true, open_pull_requests: 0 };
+  return {
+    repository,
+    branch,
+    deleted: true,
+    open_pull_requests: 0,
+    closed_pull_requests: closedPullRequests.length,
+    merged_pull_requests: mergedPullRequests.length,
+    closed_unmerged_pull_requests: 0
+  };
 }
