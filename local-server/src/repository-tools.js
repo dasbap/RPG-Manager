@@ -53,9 +53,11 @@ async function ensureInsideRoot(root, absolutePath, allowMissing = false) {
 }
 
 export async function ensureWorkspaceParentDirectory(root, parent) {
-  await ensureInsideRoot(root, parent, true);
-  await mkdir(parent, { recursive: true });
-  return ensureInsideRoot(root, parent);
+  const canonicalRoot = await realpath(root);
+  const canonicalParent = path.resolve(canonicalRoot, path.relative(root, parent));
+  await ensureInsideRoot(canonicalRoot, canonicalParent, true);
+  await mkdir(canonicalParent, { recursive: true });
+  return ensureInsideRoot(canonicalRoot, canonicalParent);
 }
 
 async function git(root, args, timeout = 30000) {
