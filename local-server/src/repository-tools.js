@@ -232,9 +232,16 @@ export function registerWorkspaceTools(server, pluginRoot) {
     const root = await getRepositoryRoot(repository, pluginRoot);
     const branch = await currentBranch(root);
     assertWorkBranch(branch);
+    const existingStaged = await git(root, ["diff", "--cached", "--name-only"]);
+    if (existingStaged) throw new Error("Commit refusé : l'index contient déjà des changements non sélectionnés.");
     for (const item of paths) {
       const absolute = resolvePath(root, item);
       await ensureInsideRoot(root, path.dirname(absolute));
+      try {
+        if (!(await stat(absolute)).isFile()) throw new Error("Seuls des fichiers explicites peuvent être commités.");
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
     }
     await git(root, ["add", "--", ...paths]);
     const staged = await git(root, ["diff", "--cached", "--name-only"]);
