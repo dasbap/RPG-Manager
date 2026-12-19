@@ -38,9 +38,9 @@ export function validateSafeCommand(command, args = []) {
   }
   const valid = {
     pwd: () => args.length === 0,
-    ls: () => args.length <= 1,
-    cat: () => args.length === 1,
-    grep: () => args.length >= 1 && args.length <= 2 && args[0].length >= 2,
+    ls: () => args.length <= 1 && (!args[0] || isSafeRelativePath(args[0])),
+    cat: () => args.length === 1 && isSafeRelativePath(args[0]),
+    grep: () => args.length >= 1 && args.length <= 2 && args[0].length >= 2 && (!args[1] || isSafeRelativePath(args[1])),
     git: () => args.length === 1 && ["status", "diff", "log"].includes(args[0]),
     node: () => args.length === 1 && ["--version", "-v"].includes(args[0]),
     npm: () => (args.length === 1 && ["--version", "-v", "test"].includes(args[0])) || (args.length === 2 && args[0] === "run" && ["test", "typecheck"].includes(args[1]))
