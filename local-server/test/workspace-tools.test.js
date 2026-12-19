@@ -24,7 +24,7 @@ async function createRepository(root, remote) {
   await git(root, ["commit", "-m", "Initial fixture"]);
 }
 
-async function fixture() {
+async function fixture({ testCommandRunner } = {}) {
   const base = await mkdtemp(path.join(os.tmpdir(), "rpg-workspace-tools-"));
   const pluginRoot = path.join(base, "RPG-Manager");
   const gameRoot = path.join(base, "jeuxRPG");
@@ -33,7 +33,7 @@ async function fixture() {
   const previousGameRoot = process.env.JEUX_RPG_ROOT;
   process.env.JEUX_RPG_ROOT = gameRoot;
   const handlers = new Map();
-  registerWorkspaceTools({ registerTool: (name, _schema, handler) => handlers.set(name, handler) }, pluginRoot);
+  registerWorkspaceTools({ registerTool: (name, _schema, handler) => handlers.set(name, handler) }, pluginRoot, { testCommandRunner });
   return {
     base,
     pluginRoot,
@@ -245,6 +245,39 @@ test("workspace test routing rejects unsupported suites and unsafe test paths", 
       suite: "test",
       test_path: "../outside"
     }), /Chemin de test invalide/);
+  } finally {
+    await f.cleanup();
+  }
+});
+
+test("workspace test runner routes Node and pytest suites with confined working directories", async () => {
+  const calls = [];
+  const f = await fixture({
+    testCommandRunner: async (command, args, options) => {
+      calls.push({ command, args, options });
+      return { stdout: "tests passed", stderr: "" };
+    }
+  });
+  try {
+    const gameResult = value(await f.call("run_workspace_tests", {
+      repository: "jeux-rpg",
+      suite: "test",
+      test_path: "tests/unit"
+    }));
+    assert.equal(gameResult.success, true);
+    assert.equal(calls[0].command, process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"));
+    assert.deepEqual(calls[0].args, ["-m", "pytest", "-q", "tests/unit"]);
+    assert.equal(calls[0].options.cwd, f.gameRoot);
+    assert.equal(calls[0].options.timeout, 120000);
+
+    const pluginResult = value(await f.call("run_workspace_tests", {
+      repository: "rpg-manager",
+      suite: "typecheck"
+    }));
+    assert.equal(pluginResult.success, true);
+    assert.equal(calls[1].command, "npm");
+    assert.deepEqual(calls[1].args, ["run", "typecheck"]);
+    assert.equal(calls[1].options.cwd, path.join(f.pluginRoot, "local-server"));
   } finally {
     await f.cleanup();
   }
