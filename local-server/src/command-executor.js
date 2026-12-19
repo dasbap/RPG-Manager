@@ -25,7 +25,7 @@ async function resolveExisting(root, relativePath, expectedType) {
   const candidate = path.resolve(root, relative);
   if (!isWithinRoot(root, candidate)) throw new Error("Le chemin sort du dossier autorisé.");
   let cursor = root;
-  for (const segment of relative ? relative.split(path.sep) : []) {
+  for (const segment of relative ? relative.split(/[\\/]/) : []) {
     cursor = path.join(cursor, segment);
     if ((await lstat(cursor)).isSymbolicLink()) throw new Error("Les liens symboliques ne sont pas accessibles.");
   }
