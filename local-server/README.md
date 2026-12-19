@@ -1,0 +1,75 @@
+# RPG Manager Local MCP Server
+
+Serveur MCP local en transport stdio. Il donne accès au dépôt RPG Manager présent sur la machine, sans passer par GitHub ni Cloudflare pour les opérations locales.
+
+## Prérequis
+
+- Node.js 22.19 ou supérieur
+- Git installé et accessible dans le PATH
+- Le dépôt RPG Manager cloné localement
+
+## Installation sous Windows
+
+Depuis PowerShell :
+
+```powershell
+cd C:\save\perso\projet\RPG-Manager\local-server
+npm install
+```
+
+Le chemin du dépôt est détecté automatiquement depuis le dossier `local-server`. Pour utiliser un autre emplacement, définir la variable d'environnement `RPG_MANAGER_ROOT`.
+
+## Démarrage
+
+```powershell
+npm start
+```
+
+Le serveur utilise stdio : il ne démarre pas de port HTTP. Il doit être lancé par un client MCP local compatible.
+
+## Configuration d'un client MCP local
+
+Exemple de configuration JSON :
+
+```json
+{
+  "mcpServers": {
+    "rpg-manager-local": {
+      "command": "node",
+      "args": [
+        "C:\\save\\perso\\projet\\RPG-Manager\\local-server\\src\\index.js"
+      ],
+      "env": {
+        "RPG_MANAGER_ROOT": "C:\\save\\perso\\projet\\RPG-Manager"
+      }
+    }
+  }
+}
+```
+
+Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvoir lancer Node.js et accéder au dossier du dépôt.
+
+## Outils exposés
+
+| Outil | Fonction |
+| --- | --- |
+| `get_local_repository_overview` | Vue d'ensemble du dépôt et branche active |
+| `list_local_files` | Liste les fichiers du dépôt |
+| `read_local_file` | Lit un fichier |
+| `search_local_code` | Recherche dans le code |
+| `write_local_file` | Crée ou modifie un fichier |
+| `get_git_status` | État Git |
+| `get_git_diff` | Diff Git |
+| `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
+
+## Sécurité et limites
+
+- La racine d'accès est limitée au dépôt configuré.
+- Les liens symboliques sont ignorés.
+- Les chemins traversants et les fichiers secrets (`.env`, clés privées, certificats) sont bloqués.
+- Les lectures sont limitées à 200 Ko par fichier.
+- Les écritures sont refusées sur `main`, `master`, `prod` et `production`.
+- Les commandes shell arbitraires ne sont pas exposées.
+- Les tests sont limités aux scripts `typecheck` et `test` des dossiers `server/` et `local-server/`.
+
+Ce serveur stdio fonctionne sur la machine qui le lance. Il n'est pas joignable directement par un plugin ChatGPT hébergé dans le cloud. Pour que ChatGPT l'utilise, il faut un client ou un pont local compatible qui expose réellement le serveur au client distant. Le serveur Cloudflare existant reste indépendant et continue de gérer les opérations GitHub.
