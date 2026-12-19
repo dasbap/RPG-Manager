@@ -38,7 +38,7 @@ function htmlResponse(body: string, headers: Headers): Response {
 
 function renderConsent(details: ConsentDetails, handle: string): string {
   const scopes = details.scope.map((scope) => `<label><input type="checkbox" name="scope" value="${escapeHtml(scope)}" checked> ${escapeHtml(scope)}</label>`).join("");
-  const domain = details.clientDomain ? `<p>Client domain: <strong>${escapeHtml(details.clientDomain)}</strong></p>` : "";
+  const domain = details.clientDomain ? `<p>Domaine de l’application : <strong>${escapeHtml(details.clientDomain)}</strong></p>` : "<p>Le nom de cette application n’est pas vérifié par un domaine éditeur.</p>";
   const loopback = details.redirectIsLoopback ? "<p>Le jeton sera envoyé à une application locale sur cet appareil.</p>" : "";
   return `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Autoriser RPG Manager</title><body><main><h1>Autoriser l'accès à RPG Manager ?</h1><p>Application : <strong>${escapeHtml(details.clientName)}</strong></p>${domain}<p>Destination des jetons : <strong>${escapeHtml(details.redirectHost)}</strong></p>${loopback}<form method="post"><input type="hidden" name="handle" value="${escapeHtml(handle)}">${scopes}<p><button name="decision" value="approve">Continuer avec GitHub</button><button name="decision" value="deny">Refuser</button></p></form></main></body></html>`;
 }
