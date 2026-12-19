@@ -69,9 +69,6 @@ export async function startSandboxTask({ root, target, suite }) {
     child.once("spawn", resolve);
     child.once("error", reject);
   });
-  const state = JSON.parse(await readFile(statePath, "utf8"));
-  state.runner_pid = child.pid;
-  await writeFile(statePath, JSON.stringify(state), { mode: 0o600 });
   return { task_id: id, target, suite, status: "pending", runner_pid: child.pid };
 }
 
@@ -109,6 +106,7 @@ export async function cancelSandboxTask(root, id) {
     return { ...current, cancellation_requested: false };
   }
   if (!current.runner_pid) throw new Error("PID du processus indisponible.");
-  process.kill(current.runner_pid, "SIGTERM");
+  const directory = taskDirectory(root);
+  await writeFile(path.join(directory, `${id}.cancel`), new Date().toISOString(), { mode: 0o600 });
   return { task_id: id, status: current.status, cancellation_requested: true };
 }
