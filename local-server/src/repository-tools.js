@@ -52,6 +52,12 @@ async function ensureInsideRoot(root, absolutePath, allowMissing = false) {
   return checked;
 }
 
+export async function ensureWorkspaceParentDirectory(root, parent) {
+  await ensureInsideRoot(root, parent, true);
+  await mkdir(parent, { recursive: true });
+  return ensureInsideRoot(root, parent);
+}
+
 async function git(root, args, timeout = 30000) {
   const { stdout } = await execFileAsync("git", args, { cwd: root, windowsHide: true, timeout, maxBuffer: 2 * 1024 * 1024 });
   return stdout.trim();
@@ -198,8 +204,7 @@ export function registerWorkspaceTools(server, pluginRoot) {
     assertWorkBranch(branch);
     const absolute = resolvePath(root, relative);
     const parent = path.dirname(absolute);
-    await mkdir(parent, { recursive: true });
-    const safeParent = await ensureInsideRoot(root, parent);
+    const safeParent = await ensureWorkspaceParentDirectory(root, parent);
     const safe = path.join(safeParent, path.basename(absolute));
     if (!isWithinRoot(root, safe)) throw new Error("Le chemin réel sort du dossier autorisé.");
     try {
