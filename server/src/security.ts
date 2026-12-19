@@ -34,25 +34,6 @@ export function isWritableBranch(value: string): boolean {
   return /^[A-Za-z0-9._/-]+$/.test(value) && !value.split("/").some((part) => !part || part.startsWith(".") || part.endsWith(".lock"));
 }
 
-export function matchesBearerToken(header: string | null, expected: string): boolean {
-  if (!header || !expected || expected.length < 32 || !header.startsWith("Bearer ")) {
-    return false;
-  }
-
-  const actualBytes = new TextEncoder().encode(header.slice(7));
-  const expectedBytes = new TextEncoder().encode(expected);
-  if (actualBytes.length !== expectedBytes.length) {
-    return false;
-  }
-
-  let difference = 0;
-  for (let index = 0; index < actualBytes.length; index += 1) {
-    difference |= actualBytes[index] ^ expectedBytes[index];
-  }
-
-  return difference === 0;
-}
-
 export function encodeGitHubPath(value: string): string {
   return value.split("/").map(encodeURIComponent).join("/");
 }
