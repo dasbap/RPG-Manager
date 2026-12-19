@@ -25,6 +25,6 @@ test("protects production branches", () => {
 });
 
 test("checks paths against the repository root", () => {
-  assert.equal(isWithinRoot("C:/repo", "C:/repo/src/index.js"), true);
-  assert.equal(isWithinRoot("C:/repo", "C:/outside/index.js"), false);
+  assert.equal(isWithinRoot("/repo", "/repo/src/index.js"), true);
+  assert.equal(isWithinRoot("/repo", "/outside/index.js"), false);
 });
