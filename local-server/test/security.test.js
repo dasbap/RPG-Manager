@@ -62,6 +62,6 @@ test("rejects shell operators and control characters in sandbox arguments", () =
   assert.equal(isSafeCommandArgument("src/index.js"), true);
   assert.equal(isSafeCommandArgument("file; whoami"), false);
   assert.equal(isSafeCommandArgument("value | command"), false);
-  assert.equal(isSafeCommandArgument("line\\nnext"), false);
+  assert.equal(isSafeCommandArgument("line\nnext"), false);
   assert.equal(isSafeCommandArgument("`whoami`"), false);
 });
