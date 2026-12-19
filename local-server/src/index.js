@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readdir, readFile, mkdir, writeFile, realpath, stat } from "node:fs/promises";
+import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
