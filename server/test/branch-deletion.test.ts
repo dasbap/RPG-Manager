@@ -93,4 +93,19 @@ describe("deleteRepositoryBranch", () => {
     await expect(deleteRepositoryBranch(env, "feat/in-progress")).rejects.toThrow("open pull request");
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
+  it("checks subsequent pages before deleting a branch", async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({ number: index + 1 }));
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
+      .mockResolvedValueOnce(response(firstPage))
+      .mockResolvedValueOnce(response([{ number: 101 }]));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work")).rejects.toThrow("open pull request");
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(String(fetchMock.mock.calls[2][0])).toContain("page=1");
+    expect(String(fetchMock.mock.calls[3][0])).toContain("page=2");
+  });
+
 });
