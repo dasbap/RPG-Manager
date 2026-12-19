@@ -241,6 +241,21 @@ server.registerTool("execute_local_command", {
 });
 
 
+server.registerTool("run_powershell_sandbox", {
+  description: "Expose une console à syntaxe PowerShell limitée, réutilisant l'exécuteur local sécurisé et ses contrôles de chemins, liens symboliques et commandes autorisées.",
+  inputSchema: {
+    command: z.enum(["pwd", "Get-Location", "ls", "dir", "Get-ChildItem", "cat", "type", "Get-Content", "grep", "findstr", "Select-String", "git", "node", "npm"]),
+    args: z.array(z.string().max(500)).max(8).default([]),
+    working_directory: z.string().max(500).default(".")
+  }
+}, async ({ command, args, working_directory }) => {
+  if (args.some((arg) => !isSafeCommandArgument(arg))) {
+    throw new Error("Argument refusé par le sandbox.");
+  }
+  return textResult(await executeSafeCommand({ root, command, arguments: args, working_directory }));
+});
+
+
 server.registerTool("get_workflow_status", {
   description: "Retourne immédiatement le dernier état d'un workflow GitHub Actions sans attendre.",
   inputSchema: {

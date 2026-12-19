@@ -6,7 +6,7 @@ const commandAliases = new Map([
   ["pwd", "pwd"], ["get-location", "pwd"],
   ["ls", "ls"], ["dir", "ls"], ["get-childitem", "ls"],
   ["cat", "cat"], ["type", "cat"], ["get-content", "cat"],
-  ["grep", "grep"], ["select-string", "grep"],
+  ["grep", "grep"], ["findstr", "grep"], ["select-string", "grep"],
   ["git", "git"], ["node", "node"], ["npm", "npm"]
 ]);
 
@@ -47,4 +47,9 @@ export function validateSafeCommand(command, args = []) {
   }[normalized]();
   if (!valid) throw new Error("Arguments refusés : cette commande n'est pas disponible dans le mode sécurisé.");
   return normalized;
+}
+
+
+export function isSafeCommandArgument(value) {
+  return typeof value === "string" && value.length <= 500 && !/[\u0000\r\n;&|<>\x60]/.test(value);
 }
