@@ -3,10 +3,22 @@
   "name": "rpg-manager-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-19",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
   "observability": {
     "enabled": true
   },
   "vars": {
-    "GITHUB_REPOSITORY": "dasbap/jeux_RPG"
-  }
+    "GITHUB_REPOSITORY": "dasbap/jeux_RPG",
+    "MCP_RESOURCE": "https://rpg-manager-mcp.dasbap-jeux-rpg.workers.dev/mcp",
+    "ALLOWED_GITHUB_LOGIN": "dasbap"
+  },
+  "kv_namespaces": [
+    {
+      "binding": "OAUTH_KV",
+      "id": "20ba6c75d2c24ce9a4377cc90ce29b15"
+    }
+  ]
 }

@@ -60,7 +60,7 @@ export function createServer(env: Env): McpServer {
       per_page: z.number().int().min(1).max(20).default(10)
     }
   }, async ({ query, per_page }) => {
-    if (/\\brepo\\s*:/i.test(query)) {
+    if (/\brepo\s*:/i.test(query)) {
       throw new Error("The repository scope is fixed by server configuration; do not include a repo: qualifier.");
     }
     const parameters = new URLSearchParams({

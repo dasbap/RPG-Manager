@@ -1,7 +1,6 @@
 import { encodeGitHubPath, isSafeRepositoryPath, isValidRepository } from "./security";
 
 export interface Env {
-  MCP_ACCESS_TOKEN: string;
   GITHUB_TOKEN: string;
   GITHUB_REPOSITORY: string;
 }
@@ -30,15 +29,16 @@ export async function githubRequest<T = unknown>(
     throw new Error("GITHUB_TOKEN is not configured.");
   }
 
+  const headers = new Headers(init.headers);
+  headers.set("Accept", headers.get("Accept") ?? "application/vnd.github+json");
+  headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
+  headers.set("User-Agent", "RPG-Manager-MCP");
+  headers.set("X-GitHub-Api-Version", "2022-11-28");
+  headers.set("Content-Type", headers.get("Content-Type") ?? "application/json");
+
   const response = await fetch(`https://api.github.com/repos/${getRepository(env)}${endpoint}`, {
     ...init,
-    headers: {
-      Accept: "application/vnd.github+json",
-      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-      ...init.headers
-    }
+    headers
   });
 
   if (response.status === 204) {
