@@ -33,7 +33,7 @@ Le serveur ne fournit aucune commande shell ni aucun accès direct à la machine
 - Node.js 24 ou supérieur.
 - Un compte Cloudflare avec Workers et KV.
 - Une GitHub OAuth App.
-- Un token GitHub fine-grained disposant des droits nécessaires sur le dépôt `dasbap/RPG-Manager` pour déclencher les workflows Actions.
+- Un token GitHub fine-grained ayant accès à `dasbap/jeux_RPG` pour les opérations de jeu et à `dasbap/RPG-Manager` pour les opérations du plugin et le déploiement. Il doit avoir `Actions: Read and write` sur `dasbap/RPG-Manager`.
 
 Permissions GitHub minimales pour le token fine-grained :
 - Contents: Read and write
@@ -109,7 +109,7 @@ npx wrangler secret put GITHUB_CLIENT_SECRET
 npx wrangler deploy
 ```
 
-Le déploiement depuis ChatGPT utilise le workflow GitHub Actions `.github/workflows/deploy-cloudflare.yml`. Il exécute d'abord `npm ci`, le typecheck et les tests, puis `wrangler deploy`. Le workflow ne peut être déclenché que sur `main` et utilise les secrets de l'environnement GitHub `production`.
+Le déploiement depuis ChatGPT utilise le workflow GitHub Actions du dépôt `dasbap/RPG-Manager` : `.github/workflows/deploy-cloudflare.yml`. Il exécute d'abord `npm ci`, le typecheck et les tests, puis `wrangler deploy`. Le workflow ne peut être déclenché que sur `main` et utilise les secrets de l'environnement GitHub `production`.
 
 Les valeurs sont saisies directement dans le terminal. Ne les partage pas dans le chat et ne les commit pas.
 
