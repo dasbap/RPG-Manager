@@ -1,6 +1,36 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { matchesGitHubRepository } from "../src/repository-tools.js";
+import { mkdtemp, mkdir, symlink, stat, rm } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { matchesGitHubRepository, ensureWorkspaceParentDirectory } from "../src/repository-tools.js";
+
+describe("ensureWorkspaceParentDirectory", () => {
+  it("creates nested directories inside the repository", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "rpg-workspace-root-"));
+    try {
+      const parent = path.join(root, "nested", "folder");
+      await ensureWorkspaceParentDirectory(root, parent);
+      assert.equal((await stat(parent)).isDirectory(), true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects a symlink escape before creating directories outside the repository", async () => {
+    const root = await mkdtemp(path.join(os.tmpdir(), "rpg-workspace-root-"));
+    const outside = await mkdtemp(path.join(os.tmpdir(), "rpg-workspace-outside-"));
+    try {
+      await symlink(outside, path.join(root, "linked"), "junction");
+      const parent = path.join(root, "linked", "new-directory");
+      await assert.rejects(ensureWorkspaceParentDirectory(root, parent), /sort du dossier autorisé/);
+      await assert.rejects(stat(path.join(outside, "new-directory")));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("matchesGitHubRepository", () => {
   it("accepts exact HTTPS, SSH and SCP GitHub remotes", () => {
