@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { loadCloudflareEnvironment } from "./cloudflare-env.js";
+import { deployCloudflareLocal } from "./cloudflare-deploy.js";
 import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -235,50 +235,9 @@ server.registerTool("deploy_cloudflare_local", {
     confirm: z.literal(true)
   }
 }, async () => {
-  const branch = await currentBranch();
-  if (branch !== "main") {
-    throw new Error("Déploiement refusé : la branche locale doit être main.");
-  }
-  const status = await git(["status", "--porcelain"]);
-  if (status) {
-    throw new Error("Déploiement refusé : le dépôt local doit être propre.");
-  }
   const serverDirectory = await ensureInsideRoot(path.join(root, "server"));
-  const cloudflareEnv = await loadCloudflareEnvironment({
-    root,
-    serverDirectory,
-    baseEnv: process.env
-  });
-  const secretValues = Object.entries(cloudflareEnv)
-    .filter(([name, value]) => value && /TOKEN|SECRET|PASSWORD|PRIVATE|ACCOUNT_ID|API_KEY/i.test(name))
-    .map(([, value]) => value)
-    .filter((value) => value.length > 3);
-  const redact = (value) => secretValues.reduce((output, secret) => output.split(secret).join("[REDACTED]"), value);
-  try {
-    const { stdout, stderr } = await execFileAsync("npm", ["run", "deploy"], {
-      cwd: serverDirectory,
-      env: cloudflareEnv,
-      windowsHide: true,
-      timeout: 180000,
-      maxBuffer: 2 * 1024 * 1024
-    });
-    return textResult({
-      deployed: true,
-      target: "Cloudflare Worker",
-      branch,
-      stdout: redact(stdout).slice(-20000),
-      stderr: redact(stderr).slice(-10000)
-    });
-  } catch (error) {
-    return textResult({
-      deployed: false,
-      target: "Cloudflare Worker",
-      branch,
-      code: error?.code ?? null,
-      stdout: redact(String(error?.stdout ?? "")).slice(-20000),
-      stderr: redact(String(error?.stderr ?? error?.message ?? "Échec du déploiement.")).slice(-10000)
-    });
-  }
+  const result = await deployCloudflareLocal({ root, serverDirectory, currentBranch, git, baseEnv: process.env });
+  return textResult(result);
 });
 
 server.registerTool("execute_local_command", {
