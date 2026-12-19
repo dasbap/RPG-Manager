@@ -14,8 +14,6 @@ type WorkerEnv = Env & AuthEnv & {
   ALLOWED_GITHUB_LOGIN: string;
 };
 
-const mcpHandler = createMcpHandler((env: WorkerEnv) => createServer(env));
-
 async function defaultHandler(request: Request, env: WorkerEnv): Promise<Response> {
   const { pathname } = new URL(request.url);
 
@@ -48,7 +46,7 @@ export default new OAuthProvider<WorkerEnv>({
       ) {
         return new Response("Forbidden", { status: 403 });
       }
-      return mcpHandler(request, env, ctx);
+      return createMcpHandler(() => createServer(env))(request, env, ctx);
     }
   },
   defaultHandler,
