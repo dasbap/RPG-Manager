@@ -11,7 +11,7 @@ import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
 import { captureControllerWindow, getControllerStatus, startController, stopController } from "./controller-manager.js";
-import { authorizeVisualAccess, requestVisualAccess, visualApprovalPhrase } from "./visual-access.js";
+import { authorizeVisualAccess, requestVisualAccess } from "./visual-access.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
