@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { open, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -34,7 +34,7 @@ async function writeState(root, state) {
 
 async function withStartLock(root, callback) {
   const directory = stateDirectory(root);
-  await import("node:fs/promises").then(({ mkdir }) => mkdir(directory, { recursive: true, mode: 0o700 }));
+  await mkdir(directory, { recursive: true, mode: 0o700 });
   const lockPath = path.join(directory, "start.lock");
   let handle;
   try {
@@ -82,7 +82,7 @@ async function isManagedProcess(state) {
   try {
     process.kill(state.pid, 0);
     const commandLine = await processCommandLine(state.pid);
-    return commandLine.includes(moduleName) && commandLine.includes(state.gameRoot);
+    return commandLine.includes(moduleName) && commandLine.includes(state.project_directory);
   } catch {
     return false;
   }
@@ -147,6 +147,7 @@ export async function getControllerStatus(root) {
   const running = await isManagedProcess(state);
   const updated = { ...state, status: running ? "running" : "stopped", output: await readLog(root) };
   if (!running && state.status !== "stopped") {
+    updated.pid = null;
     updated.stopped_at = new Date().toISOString();
     await writeState(root, updated);
   }
