@@ -12,6 +12,7 @@ import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js"
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
 import { captureControllerWindow, getControllerStatus, startController, stopController } from "./controller-manager.js";
 import { authorizeVisualAccess, requestVisualAccess } from "./visual-access.js";
+import { registerWorkspaceTools } from "./repository-tools.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -96,6 +97,8 @@ const server = new McpServer({
   name: "rpg-manager-local",
   version: "0.1.0"
 });
+
+registerWorkspaceTools(server, root);
 
 server.registerTool("get_local_repository_overview", {
   description: "Affiche le chemin racine, la branche active et l'état Git du dépôt RPG Manager local.",

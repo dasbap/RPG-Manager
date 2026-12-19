@@ -137,3 +137,24 @@ Une capture est toujours désactivée par défaut. Le parcours obligatoire est :
 Les demandes non approuvées expirent après 2 minutes. Une autorisation ne peut servir qu'à une capture et ne se renouvelle pas automatiquement. La capture est renvoyée comme image dans la réponse MCP, sans créer de fichier utilisateur persistant. La fenêtre minimisée ou indisponible ne peut pas être capturée. Aucun clic, saisie clavier ou autre contrôle graphique n'est exposé par ces outils ; ces interactions nécessiteraient une permission et une implémentation distinctes.
 
 Les outils ne lisent pas les comptes joueurs ni les événements du serveur de jeu : le Controller est une application graphique d'édition Tkinter, distincte du serveur multijoueur.
+
+
+## Gestion des deux dépôts locaux
+
+Le serveur expose un espace de travail sélectionnable pour chacun des dépôts :
+
+- `rpg-manager` : racine configurée par `RPG_MANAGER_ROOT`, ou racine du dépôt parent par défaut.
+- `jeux-rpg` : racine configurée par `JEUX_RPG_ROOT`, ou dossier frère `../jeuxRPG` par défaut.
+
+Sous Windows, avec l'arborescence habituelle, le second chemin correspond à
+`C:\\save\\perso\\projet\\jeuxRPG`. Le serveur vérifie que chaque chemin est bien la racine d'un dépôt Git avant toute opération.
+
+Les outils `get_workspace_*`, `list_workspace_files`, `read_workspace_file`,
+`search_workspace_code`, `write_workspace_file`, `create_workspace_branch`,
+`commit_workspace_changes`, `push_workspace_branch` et `run_workspace_tests`
+acceptent le paramètre `repository` (`rpg-manager` ou `jeux-rpg`).
+
+Les écritures, commits et push sont limités aux branches de travail. Le push vérifie
+que l'URL Git `origin` correspond au dépôt sélectionné. Les tests du plugin utilisent
+`npm run test` ou `npm run typecheck` dans `local-server/`; les tests du jeu utilisent
+`python -m pytest -q` depuis la racine de `jeuxRPG`.
