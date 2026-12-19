@@ -92,9 +92,9 @@ describe("deployCloudflareLocal", () => {
       }, { platform: "win32" })
     });
 
-    assert.equal(invocation[0], "npm.cmd");
-    assert.deepEqual(invocation[1], ["run", "deploy"]);
-    assert.equal(invocation[2].shell, true);
+    assert.equal(invocation[0], process.env.ComSpec || "cmd.exe");
+    assert.deepEqual(invocation[1], ["/d", "/s", "/c", "npm.cmd run deploy"]);
+    assert.equal(invocation[2].shell, undefined);
     assert.equal(invocation[2].windowsHide, true);
   });
 
