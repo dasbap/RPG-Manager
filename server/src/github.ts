@@ -98,21 +98,25 @@ export function encodeBase64(value: string): string {
 }
 
 
-export async function deleteRepositoryBranch(env: Env, branch: string): Promise<{ branch: string; deleted: true; open_pull_requests: 0 }> {
+export async function deleteRepositoryBranch(env: Env, branch: string, repository = getRepository(env)): Promise<{ repository: string; branch: string; deleted: true; open_pull_requests: 0 }> {
+  const allowedRepositories = new Set([getRepository(env), "dasbap/RPG-Manager", "dasbap/jeux_RPG"]);
+  if (!allowedRepositories.has(repository)) {
+    throw new Error("The requested repository is not allowed for branch deletion.");
+  }
+  const targetEnv = { ...env, GITHUB_REPOSITORY: repository };
   if (!isWritableBranch(branch)) {
     throw new Error("The requested branch name is invalid or protected.");
   }
 
-  const repository = getRepository(env);
   const [owner] = repository.split("/");
-  const metadata = await githubRequest<{ default_branch: string }>(env, "");
+  const metadata = await githubRequest<{ default_branch: string }>(targetEnv, "");
   if (branch.toLowerCase() === metadata.default_branch.toLowerCase()) {
     throw new Error("The repository default branch cannot be deleted.");
   }
 
   const encodedBranch = encodeGitHubPath(branch);
   const branchInfo = await githubRequest<{ name: string; protected: boolean }>(
-    env,
+    targetEnv,
     `/branches/${encodeURIComponent(branch)}`
   );
   if (branchInfo.protected) {
@@ -125,13 +129,13 @@ export async function deleteRepositoryBranch(env: Env, branch: string): Promise<
     per_page: "100"
   });
   const openPullRequests = await githubRequest<Array<{ number: number }>>(
-    env,
+    targetEnv,
     `/pulls?${parameters.toString()}`
   );
   if (openPullRequests.length > 0) {
     throw new Error("A branch linked to an open pull request cannot be deleted.");
   }
 
-  await githubRequest<void>(env, `/git/refs/heads/${encodedBranch}`, { method: "DELETE" });
-  return { branch, deleted: true, open_pull_requests: 0 };
+  await githubRequest<void>(targetEnv, `/git/refs/heads/${encodedBranch}`, { method: "DELETE" });
+  return { repository, branch, deleted: true, open_pull_requests: 0 };
 }
