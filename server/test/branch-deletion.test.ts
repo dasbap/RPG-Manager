@@ -7,7 +7,7 @@ afterEach(() => {
 
 const env = {
   GITHUB_TOKEN: "test-token",
-  GITHUB_REPOSITORY: "dasbap/RPG-Manager"
+  GITHUB_REPOSITORY: "dasbap/jeux_RPG"
 };
 
 function response(value: unknown, status = 200) {
@@ -27,7 +27,7 @@ describe("deleteRepositoryBranch", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(deleteRepositoryBranch(env, "feat/old-work")).resolves.toEqual({
-      repository: "dasbap/RPG-Manager",
+      repository: "dasbap/jeux_RPG",
       branch: "feat/old-work",
       deleted: true,
       open_pull_requests: 0
