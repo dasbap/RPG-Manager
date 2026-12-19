@@ -3,7 +3,7 @@ import { mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-export const visualApprovalPhrase = "J'autorise la capture de la fenêtre du contrôleur pour cette intervention uniquement.";
+export const visualApprovalPhrase = "J'autorise l'accès visuel à la fenêtre Windows pour cette intervention uniquement.";
 
 function accessDirectory(root) {
   const key = createHash("sha256").update(root).digest("hex").slice(0, 20);
@@ -95,7 +95,7 @@ export async function consumeVisualAccess({ root, accessId, now = Date.now }) {
       status: "consumed",
       uses_remaining: 0,
       consumed_at: new Date(now()).toISOString()
-    }), { mode: "w", flag: "w" });
+    }), { mode: 0o600, flag: "w" });
     return { request_id: accessId, status: "consumed" };
   });
 }
