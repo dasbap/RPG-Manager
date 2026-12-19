@@ -31,4 +31,8 @@ La création et la modification du contenu du jeu (PNJ, quêtes, économie, obje
 
 ## Serveur MCP
 
-Le serveur MCP distant destiné à donner au plugin des outils GitHub est implémenté dans [server/](server/README.md). Il cible exclusivement `dasbap/jeux_RPG`, utilise Cloudflare Workers et MCP Streamable HTTP, et protège les accès par bearer token. Il n'est pas encore déployé ni connecté au plugin : cette étape nécessite les secrets Cloudflare et GitHub du propriétaire.
+Le serveur MCP distant est implémenté dans [server/](server/README.md). Il cible exclusivement `dasbap/jeux_RPG`, utilise Cloudflare Workers et MCP Streamable HTTP, et protège les accès par OAuth 2.1 avec GitHub comme fournisseur d'identité.
+
+Seul le compte GitHub `dasbap` est autorisé. Les jetons OAuth sont gérés par Cloudflare Workers OAuth Provider et stockés dans Cloudflare KV. Le token GitHub fine-grained utilisé pour les opérations du dépôt reste un secret Cloudflare distinct.
+
+La configuration et les étapes manuelles restantes (création de l'application GitHub OAuth, namespace KV et secrets Cloudflare) sont documentées dans [server/README.md](server/README.md).
