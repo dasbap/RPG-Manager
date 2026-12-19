@@ -30,6 +30,7 @@ async function fixture({ testCommandRunner } = {}) {
   const gameRoot = path.join(base, "jeuxRPG");
   await createRepository(pluginRoot, "https://github.com/dasbap/RPG-Manager.git");
   await createRepository(gameRoot, "https://github.com/dasbap/jeux_RPG.git");
+  await mkdir(path.join(pluginRoot, "local-server"), { recursive: true });
   const previousGameRoot = process.env.JEUX_RPG_ROOT;
   process.env.JEUX_RPG_ROOT = gameRoot;
   const handlers = new Map();
