@@ -195,6 +195,7 @@ test("workspace commits reject protected branches and pre-staged changes", async
       message: "Must not commit"
     }), /branche protégée/);
     await git(f.pluginRoot, ["switch", "feat/test"]);
+    await writeFile(path.join(f.pluginRoot, "README.md"), "staged change\\n");
     await git(f.pluginRoot, ["add", "README.md"]);
     await assert.rejects(f.call("commit_workspace_changes", {
       repository: "rpg-manager",
