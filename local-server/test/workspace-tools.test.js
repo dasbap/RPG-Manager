@@ -259,6 +259,7 @@ test("workspace test runner routes Node and pytest suites with confined working 
     }
   });
   try {
+    await mkdir(path.join(f.gameRoot, "tests", "unit"), { recursive: true });
     const gameResult = value(await f.call("run_workspace_tests", {
       repository: "jeux-rpg",
       suite: "test",
