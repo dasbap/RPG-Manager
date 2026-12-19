@@ -77,11 +77,29 @@ async function processCommandLine(pid) {
   return stdout.trim();
 }
 
-async function isManagedProcess(state) {
+function controllerRuntime(overrides = {}) {
+  return {
+    platform: overrides.platform ?? process.platform,
+    env: overrides.env ?? process.env,
+    spawn: overrides.spawn ?? spawn,
+    execFileAsync: overrides.execFileAsync ?? execFileAsync,
+    isProcessAlive: overrides.isProcessAlive ?? ((pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    }),
+    getProcessCommandLine: overrides.getProcessCommandLine ?? processCommandLine
+  };
+}
+
+async function isManagedProcess(state, runtime) {
   if (!state?.pid || !Number.isInteger(state.pid)) return false;
   try {
-    process.kill(state.pid, 0);
-    const commandLine = await processCommandLine(state.pid);
+    if (!runtime.isProcessAlive(state.pid)) return false;
+    const commandLine = await runtime.getProcessCommandLine(state.pid);
     return commandLine.includes(moduleName) && commandLine.includes(state.project_directory);
   } catch {
     return false;
@@ -99,18 +117,19 @@ async function readLog(root) {
   }
 }
 
-export async function startController({ root, projectDirectory = "projects/authored" }) {
+export async function startController({ root, projectDirectory = "projects/authored", runtime: overrides = {} }) {
+  const runtime = controllerRuntime(overrides);
   return withStartLock(root, async () => {
     const current = await readState(root);
-    if (await isManagedProcess(current)) {
+    if (await isManagedProcess(current, runtime)) {
       return { ...current, status: "running", already_running: true, output: await readLog(root) };
     }
-    const config = await resolveGameConfiguration({ projectDirectory });
+    const config = await resolveGameConfiguration({ projectDirectory, platform: runtime.platform, env: runtime.env });
     const directory = stateDirectory(root);
     const logPath = path.join(directory, "controller.log");
     const logHandle = await open(logPath, "a", 0o600);
-    const python = process.env.RPG_MANAGER_PYTHON || "pythonw.exe";
-    const child = spawn(python, ["-m", moduleName, config.projectDirectory], {
+    const python = runtime.env.RPG_MANAGER_PYTHON || "pythonw.exe";
+    const child = runtime.spawn(python, ["-m", moduleName, config.projectDirectory], {
       cwd: config.gameRoot,
       detached: true,
       windowsHide: false,
@@ -141,10 +160,11 @@ export async function startController({ root, projectDirectory = "projects/autho
   });
 }
 
-export async function getControllerStatus(root) {
+export async function getControllerStatus(root, overrides = {}) {
+  const runtime = controllerRuntime(overrides);
   const state = await readState(root);
-  if (!state) return { status: "stopped", configured: Boolean(process.env.RPG_GAME_ROOT), message: "Aucun contrôleur démarré par RPG Manager Local." };
-  const running = await isManagedProcess(state);
+  if (!state) return { status: "stopped", configured: Boolean(runtime.env.RPG_GAME_ROOT), message: "Aucun contrôleur démarré par RPG Manager Local." };
+  const running = await isManagedProcess(state, runtime);
   const updated = { ...state, status: running ? "running" : "stopped", output: await readLog(root) };
   if (!running && state.status !== "stopped") {
     updated.pid = null;
@@ -154,13 +174,14 @@ export async function getControllerStatus(root) {
   return updated;
 }
 
-export async function stopController(root) {
+export async function stopController(root, overrides = {}) {
+  const runtime = controllerRuntime(overrides);
   return withStartLock(root, async () => {
     const state = await readState(root);
-    if (!state || !(await isManagedProcess(state))) {
+    if (!state || !(await isManagedProcess(state, runtime))) {
       return { status: "stopped", stopped: true, message: "Le contrôleur n'est pas en cours d'exécution." };
     }
-    await execFileAsync("taskkill.exe", ["/PID", String(state.pid)], {
+    await runtime.execFileAsync("taskkill.exe", ["/PID", String(state.pid)], {
       windowsHide: true,
       timeout: 10000,
       maxBuffer: 65536
@@ -171,13 +192,14 @@ export async function stopController(root) {
   });
 }
 
-export async function captureControllerWindow({ root, accessId }) {
+export async function captureControllerWindow({ root, accessId, runtime: overrides = {} }) {
+  const runtime = controllerRuntime(overrides);
   await consumeVisualAccess({ root, accessId });
   const state = await readState(root);
-  if (!(await isManagedProcess(state))) throw new Error("Le contrôleur n'est pas actif ou son processus ne peut pas être vérifié.");
+  if (!(await isManagedProcess(state, runtime))) throw new Error("Le contrôleur n'est pas actif ou son processus ne peut pas être vérifié.");
   const outputPath = path.join(stateDirectory(root), `capture-${randomUUID()}.png`);
   try {
-    await execFileAsync("powershell.exe", [
+    await runtime.execFileAsync("powershell.exe", [
       "-NoProfile",
       "-NonInteractive",
       "-ExecutionPolicy", "Bypass",
