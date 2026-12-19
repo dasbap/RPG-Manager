@@ -282,11 +282,12 @@ export function createServer(env: Env): McpServer {
       confirm: z.literal(true)
     }
   }, async () => {
-    const workflow = await githubRequest<{ state: string }>(env, "/actions/workflows/deploy-cloudflare.yml");
+    const deploymentEnv = { ...env, GITHUB_REPOSITORY: "dasbap/RPG-Manager" };
+    const workflow = await githubRequest<{ state: string }>(deploymentEnv, "/actions/workflows/deploy-cloudflare.yml");
     if (workflow.state !== "active") {
-      throw new Error("The Cloudflare deployment workflow is not active.");
+      throw new Error("The Cloudflare deployment workflow is not active in dasbap/RPG-Manager.");
     }
-    await githubRequest(env, "/actions/workflows/deploy-cloudflare.yml/dispatches", {
+    await githubRequest(deploymentEnv, "/actions/workflows/deploy-cloudflare.yml/dispatches", {
       method: "POST",
       body: JSON.stringify({ ref: "main" })
     });
