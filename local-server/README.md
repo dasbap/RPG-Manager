@@ -60,7 +60,8 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | `write_local_file` | Crée ou modifie un fichier |
 | `get_git_status` | État Git |
 | `get_git_diff` | Diff Git |
-| `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |\n| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
+| `run_local_tests` | Lance uniquement `typecheck` ou `test` dans les dossiers autorisés |
+| `execute_local_command` | Exécute les commandes explicitement autorisées (navigation, lecture, recherche, Git, versions et tests) |
 
 ## Sécurité et limites
 
@@ -71,7 +72,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les écritures sont refusées sur `main`, `master`, `prod` et `production`.
 - Les commandes shell arbitraires ne sont pas exposées.
 - `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
-- Les commandes sont lancées sans shell via `execFile` ; les arguments ne sont jamais interprétés comme du code PowerShell.
+- Les commandes sont lancées sans shell avec des arguments séparés ; seul le shim npm Windows utilise un shell avec des arguments fixes issus de la liste blanche, jamais du texte utilisateur.
 - Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
 - Le mode PowerShell est une syntaxe de commandes limitée, pas un interpréteur PowerShell général.
 - Les tests sont limités aux scripts `typecheck` et `test` des dossiers `server/` et `local-server/`.
