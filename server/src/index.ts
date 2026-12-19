@@ -12,6 +12,7 @@ type OAuthRequestContext = ExecutionContext & {
 type WorkerEnv = Env & AuthEnv & {
   MCP_RESOURCE: string;
   ALLOWED_GITHUB_LOGIN: string;
+  OAUTH_KV: KVNamespace;
 };
 
 async function defaultHandler(request: Request, env: WorkerEnv): Promise<Response> {
@@ -49,7 +50,7 @@ export default new OAuthProvider<WorkerEnv>({
       return createMcpHandler(() => createServer(env))(request, env, ctx);
     }
   },
-  defaultHandler,
+  defaultHandler: { fetch: defaultHandler },
   authorizeEndpoint: "/authorize",
   tokenEndpoint: "/oauth/token",
   scopesSupported: ["mcp:access", "offline_access"],
