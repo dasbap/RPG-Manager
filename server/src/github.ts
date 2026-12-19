@@ -1,4 +1,4 @@
-import { encodeGitHubPath, isSafeRepositoryPath, isValidRepository } from "./security";
+import { encodeGitHubPath, isSafeRepositoryPath, isValidRepository, isWritableBranch } from "./security";
 
 export interface Env {
   GITHUB_TOKEN: string;
@@ -95,4 +95,43 @@ export function encodeBase64(value: string): string {
     binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 8192, bytes.length)));
   }
   return btoa(binary);
+}
+
+
+export async function deleteRepositoryBranch(env: Env, branch: string): Promise<{ branch: string; deleted: true; open_pull_requests: 0 }> {
+  if (!isWritableBranch(branch)) {
+    throw new Error("The requested branch name is invalid or protected.");
+  }
+
+  const repository = getRepository(env);
+  const [owner] = repository.split("/");
+  const metadata = await githubRequest<{ default_branch: string }>(env, "");
+  if (branch.toLowerCase() === metadata.default_branch.toLowerCase()) {
+    throw new Error("The repository default branch cannot be deleted.");
+  }
+
+  const encodedBranch = encodeGitHubPath(branch);
+  const branchInfo = await githubRequest<{ name: string; protected: boolean }>(
+    env,
+    `/branches/${encodeURIComponent(branch)}`
+  );
+  if (branchInfo.protected) {
+    throw new Error("Protected branches cannot be deleted.");
+  }
+
+  const parameters = new URLSearchParams({
+    state: "open",
+    head: `${owner}:${branch}`,
+    per_page: "100"
+  });
+  const openPullRequests = await githubRequest<Array<{ number: number }>>(
+    env,
+    `/pulls?${parameters.toString()}`
+  );
+  if (openPullRequests.length > 0) {
+    throw new Error("A branch linked to an open pull request cannot be deleted.");
+  }
+
+  await githubRequest<void>(env, `/git/refs/heads/${encodedBranch}`, { method: "DELETE" });
+  return { branch, deleted: true, open_pull_requests: 0 };
 }
