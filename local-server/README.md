@@ -107,6 +107,8 @@ La procédure d'installation, de configuration, de diagnostic et de démarrage d
 - Le processus est détaché du serveur MCP et les états/sorties sont enregistrés dans un dossier temporaire propre à la racine du dépôt.
 - `get_sandbox_task_status` retourne l'état et les dernières 30 Ko de sortie.
 - `wait_sandbox_task` attend jusqu'à 300 secondes (60 par défaut). Un timeout libère l'appel, ne tue pas la tâche et permet de reprendre avec le même `task_id`.
-- `cancel_sandbox_task` demande explicitement l'arrêt du processus.
+- `cancel_sandbox_task` écrit une demande d'annulation persistante ; le runner arrête l'arbre de processus (Job via `taskkill /T /F` sous Windows, groupe de processus sous Unix) et ne marque la tâche `cancelled` qu'après la fermeture du processus enfant.
+- Le runner est seul responsable des transitions d'état après son démarrage ; le gestionnaire ne réécrit pas l'état après le lancement, afin d'éviter une course qui pourrait rétablir `pending` après `running`.
+- Malgré son nom, ce mécanisme n'est pas une sandbox de sécurité au niveau du système d'exploitation : les scripts s'exécutent avec les permissions du compte qui lance le serveur MCP. Il isole uniquement le cycle de vie et les arguments des tâches. N'exécuter que du code de confiance.
 - Les tâches sont limitées aux scripts approuvés ; aucune commande arbitraire ou shell fourni par l'utilisateur n'est accepté.
 - Les tâches terminées restent consultables tant que les fichiers d'état du dossier temporaire ne sont pas nettoyés par le système.
