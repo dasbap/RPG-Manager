@@ -27,12 +27,38 @@ describe("deleteRepositoryBranch", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(deleteRepositoryBranch(env, "feat/old-work")).resolves.toEqual({
+      repository: "dasbap/RPG-Manager",
       branch: "feat/old-work",
       deleted: true,
       open_pull_requests: 0
     });
     expect(fetchMock).toHaveBeenCalledTimes(4);
     expect((fetchMock.mock.calls[3][1] as RequestInit).method).toBe("DELETE");
+  });
+
+  it("deletes from the explicitly selected RPG Manager repository", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(response({ default_branch: "main" }))
+      .mockResolvedValueOnce(response({ name: "feat/old-work", protected: false }))
+      .mockResolvedValueOnce(response([]))
+      .mockResolvedValueOnce(response(null, 204));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work", "dasbap/RPG-Manager")).resolves.toMatchObject({
+      repository: "dasbap/RPG-Manager",
+      branch: "feat/old-work",
+      deleted: true
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(String(fetchMock.mock.calls[0][0])).toContain("/repos/dasbap/RPG-Manager");
+  });
+
+  it("refuses repositories outside the allowed targets", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(deleteRepositoryBranch(env, "feat/old-work", "octocat/other")).rejects.toThrow("not allowed");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("refuses the repository default branch", async () => {
