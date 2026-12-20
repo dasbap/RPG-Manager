@@ -34,7 +34,12 @@ test("requires a strictly higher package version when plugin sources change", ()
     changedFiles: ["README.md"],
     previousVersion: "1.0.6",
     nextVersion: "1.0.6"
-  }), { required: false, valid: true });
+  }), {
+    required: false,
+    valid: true,
+    previousVersion: "1.0.6",
+    nextVersion: "1.0.6"
+  });
 });
 
 test("accepts the same PR version across successive pushes", () => {
