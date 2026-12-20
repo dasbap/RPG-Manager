@@ -122,3 +122,31 @@ test("rejects targeting outside local-server test runs", async () => {
     await rm(root, { recursive: true, force: true });
   }
 });
+
+
+test("rejects test files reached through a symbolic-link directory outside the test root", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "rpg-test-runner-"));
+  try {
+    await mkdir(path.join(root, "local-server", "test"), { recursive: true });
+    const outside = path.join(root, "outside");
+    await mkdir(outside, { recursive: true });
+    await writeFile(path.join(outside, "escape.test.js"), "import test from 'node:test';");
+    await symlink(outside, path.join(root, "local-server", "test", "linked"), "junction");
+    await assert.rejects(buildLocalTestArguments({
+      root,
+      target: "local-server",
+      suite: "test",
+      testFile: "test/linked/escape.test.js"
+    }), /sort du dossier/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("keeps the full test suite when no selector is provided", async () => {
+  assert.deepEqual(await buildLocalTestArguments({
+    root: tmpdir(),
+    target: "local-server",
+    suite: "test"
+  }), []);
+});
