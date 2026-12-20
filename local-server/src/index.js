@@ -16,6 +16,7 @@ import { captureControllerWindow, getControllerStatus, startController, stopCont
 import { authorizeVisualAccess, requestVisualAccess } from "./visual-access.js";
 import { registerWorkspaceTools } from "./repository-tools.js";
 import { buildLocalTestArguments } from "./local-test-runner.js";
+import { npmInvocation } from "./npm-runner.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -245,7 +246,8 @@ server.registerTool("run_local_tests", {
   });
   const npmArguments = ["run", suite];
   if (testArguments.length) npmArguments.push("--", ...testArguments);
-  const { stdout, stderr } = await execFileAsync("npm", npmArguments, {
+  const invocation = npmInvocation(npmArguments);
+  const { stdout, stderr } = await execFileAsync(invocation.command, invocation.args, {
     cwd: directory,
     windowsHide: true,
     timeout: 120000,
