@@ -10,11 +10,6 @@ on:
       - "scripts/plugin-sync-detect.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
       - "plugin.json"
-    paths-ignore:
-      - "plugins/**"
-      - ".agents/plugins/marketplace.json"
-      - ".github/plugin-sync-state.json"
-      - "plugin-sync-report.json"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
@@ -50,14 +45,16 @@ jobs:
           local_guard_sha="$(git rev-parse HEAD:skills/rpg-manager-local-version-guard)"
           local_fingerprint="$(printf '%s\n%s\n' "$local_server_sha" "$local_guard_sha" | sha256sum | cut -d ' ' -f1)"
 
+          auth_args=()
+          if [ -n "$JEUX_RPG_READ_TOKEN" ]; then
+            auth_args=(-H "Authorization: Bearer $JEUX_RPG_READ_TOKEN")
+          fi
           repo_default_branch="$(curl --fail --silent --show-error \
-            -H "Accept: application/vnd.github+json" \
-            ${JEUX_RPG_READ_TOKEN:+-H "Authorization: Bearer $JEUX_RPG_READ_TOKEN"} \
+            -H "Accept: application/vnd.github+json" "${auth_args[@]}" \
             https://api.github.com/repos/dasbap/jeux_RPG | jq -er '.default_branch')"
           encoded_branch="$(jq -rn --arg branch "$repo_default_branch" '$branch | @uri')"
           game_sha="$(curl --fail --silent --show-error \
-            -H "Accept: application/vnd.github+json" \
-            ${JEUX_RPG_READ_TOKEN:+-H "Authorization: Bearer $JEUX_RPG_READ_TOKEN"} \
+            -H "Accept: application/vnd.github+json" "${auth_args[@]}" \
             "https://api.github.com/repos/dasbap/jeux_RPG/branches/$encoded_branch" | jq -er '.commit.sha')"
           code_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-code)"
           guard_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-version-guard)"
