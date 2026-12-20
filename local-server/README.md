@@ -24,9 +24,9 @@ Le chemin du dépôt est détecté automatiquement depuis le dossier `local-serv
 Le serveur charge automatiquement `local-server/.env` au démarrage. Copie `.env.example` vers `.env`, puis adapte les chemins à ton installation. Le fichier `.env` est ignoré par Git.
 
 ```dotenv
-RPG_MANAGER_ROOT=C:/save/perso/projet/RPG-Manager
-RPG_GAME_ROOT=C:/save/perso/projet/jeuxRPG
-RPG_MANAGER_PYTHON=C:/save/perso/projet/jeuxRPG/.venv/Scripts/python.exe
+RPG_MANAGER_ROOT=C:/path/to/RPG-Manager
+RPG_GAME_ROOT=C:/path/to/jeuxRPG
+RPG_MANAGER_PYTHON=C:/path/to/jeuxRPG/.venv/Scripts/python.exe
 ```
 
 Les variables déjà définies dans l'environnement du processus restent prioritaires. Si `RPG_MANAGER_ROOT` est absent, le dépôt parent de `local-server` est détecté automatiquement. `RPG_GAME_ROOT` est nécessaire pour utiliser le contrôleur graphique. `RPG_MANAGER_PYTHON` est facultatif ; sans cette variable, le serveur utilise `pythonw.exe`.
@@ -175,7 +175,7 @@ Les commandes de lecture et de recherche restent confinées à la racine du dép
 
 ## Versionnement
 
-Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le manifeste racine `plugin.json` conserve sa propre version de distribution et doit être aligné lors d'une publication.
+Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le plugin Marketplace RPG Manager Local possède sa version indépendante dans `plugins/rpg-manager-local/.codex-plugin/plugin.json`. Les deux versions sont diagnostiquées séparément et n'ont pas à être identiques.
 
 Le projet suit Semantic Versioning 2.0.0 : MAJOR pour les ruptures, MINOR pour les ajouts compatibles et PATCH pour les corrections compatibles. Consulter `../CHANGELOG.md` avant chaque publication.
 
