@@ -1,17 +1,7 @@
 {
-  "status": "marketplace_packages_updated",
-  "changed": [
-    "rpg_manager_local"
-  ],
-  "updates": [
-    {
-      "app": "rpg_manager_local",
-      "plugin": "RPG Manager Local",
-      "source_fingerprint": "aae6da376c6e470b66a02e95f9fe52be16ca16e0260d1a94d227a88a1c570d6c",
-      "previous_version": "1.1.0",
-      "next_version": "1.1.0"
-    }
-  ],
-  "synced_at": "2026-12-20T15:06:29.663Z",
+  "status": "marketplace_packages_current",
+  "changed": [],
+  "updates": [],
+  "synced_at": "2026-12-20T15:08:10.237Z",
   "collector_publication": "pending_marketplace_collector"
 }
