@@ -31,6 +31,7 @@ export async function readPluginVersion(packageDirectory) {
   }
 
   return {
+    version: packageData.version,
     plugin: { name: manifestData.name, version: manifestData.version },
     server: { name: packageData.name, version: packageData.version },
     declaredDependencies: Object.entries(packageData.dependencies ?? {}).map(([name, version]) => ({ name, version })),
