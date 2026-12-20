@@ -9,6 +9,7 @@ on:
       - "scripts/plugin-sync-detect.mjs"
       - "scripts/plugin-sync-detect.test.mjs"
       - "scripts/marketplace-validation.test.mjs"
+      - "scripts/plugin-sync-integration.test.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
       - ".github/workflows/plugin-marketplace-ci.yml"
       - "plugin.json"
@@ -42,5 +43,6 @@ jobs:
           node --check scripts/plugin-sync-detect.mjs
           node --check scripts/plugin-sync-detect.test.mjs
           node --check scripts/marketplace-validation.test.mjs
+          node --check scripts/plugin-sync-integration.test.mjs
       - name: Test synchronization and package manifests
-        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
