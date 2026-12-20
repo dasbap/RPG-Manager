@@ -2,17 +2,6 @@ name: Plugin Marketplace CI
 
 on:
   pull_request:
-    paths:
-      - ".agents/plugins/**"
-      - "plugins/**"
-      - "skills/**"
-      - "scripts/plugin-sync-detect.mjs"
-      - "scripts/plugin-sync-detect.test.mjs"
-      - "scripts/marketplace-validation.test.mjs"
-      - "scripts/plugin-sync-integration.test.mjs"
-      - ".github/workflows/sync-chatgpt-plugins.yml"
-      - ".github/workflows/plugin-marketplace-ci.yml"
-      - "plugin.json"
   push:
     branches:
       - main
@@ -22,6 +11,8 @@ on:
       - "skills/**"
       - "scripts/plugin-sync-detect.mjs"
       - "scripts/plugin-sync-detect.test.mjs"
+      - "scripts/plugin-version-bump-guard.mjs"
+      - "scripts/plugin-version-bump-guard.test.mjs"
       - "scripts/marketplace-validation.test.mjs"
       - "scripts/plugin-sync-integration.test.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
@@ -32,7 +23,25 @@ permissions:
   contents: read
 
 jobs:
+  require-version-bump:
+    name: Require RPG Manager Local version bump
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Require a strictly higher package version for plugin source changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/plugin-version-bump-guard.mjs "$BASE_SHA" "$HEAD_SHA"
+
   validate:
+    name: Validate plugin packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -42,8 +51,10 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check scripts/plugin-sync-detect.mjs
+          node --check scripts/plugin-version-bump-guard.mjs
+          node --check scripts/plugin-version-bump-guard.test.mjs
           node --check scripts/plugin-sync-detect.test.mjs
           node --check scripts/marketplace-validation.test.mjs
           node --check scripts/plugin-sync-integration.test.mjs
-      - name: Test synchronization and package manifests
-        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
+      - name: Test synchronization, version guard and package manifests
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/plugin-version-bump-guard.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs

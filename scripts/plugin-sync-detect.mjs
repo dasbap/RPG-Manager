@@ -8,7 +8,8 @@ export const PLUGINS = {
     skills: [
       ["skills/rpg-manager-local-auto", "plugins/rpg-manager-local/skills/local-agent-auto"],
       ["skills/rpg-manager-local-tunnel", "plugins/rpg-manager-local/skills/rpg-manager-local-tunnel"],
-      ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"]
+      ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"],
+      ["skills/rpg-manager-local-plugin-update", "plugins/rpg-manager-local/skills/rpg-manager-local-plugin-update"]
     ]
   },
   rpg_manager: {
@@ -37,6 +38,34 @@ export function incrementPatch(version) {
   return match[1] + "." + match[2] + "." + (patch + 1);
 }
 
+export function compareVersions(left, right) {
+  const pattern = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  const a = pattern.exec(left);
+  const b = pattern.exec(right);
+  if (!a || !b) throw new Error("Invalid SemVer version.");
+  for (let index = 1; index <= 3; index += 1) {
+    const difference = Number(a[index]) - Number(b[index]);
+    if (difference !== 0) return Math.sign(difference);
+  }
+  if (a[4] === undefined || b[4] === undefined) {
+    if (a[4] === b[4]) return 0;
+    return a[4] === undefined ? 1 : -1;
+  }
+  const leftParts = a[4].split(".");
+  const rightParts = b[4].split(".");
+  for (let index = 0; index < Math.max(leftParts.length, rightParts.length); index += 1) {
+    if (leftParts[index] === undefined) return -1;
+    if (rightParts[index] === undefined) return 1;
+    if (leftParts[index] === rightParts[index]) continue;
+    const leftNumeric = /^(0|[1-9][0-9]*)$/.test(leftParts[index]);
+    const rightNumeric = /^(0|[1-9][0-9]*)$/.test(rightParts[index]);
+    if (leftNumeric && rightNumeric) return Math.sign(Number(leftParts[index]) - Number(rightParts[index]));
+    if (leftNumeric !== rightNumeric) return leftNumeric ? -1 : 1;
+    return leftParts[index] < rightParts[index] ? -1 : 1;
+  }
+  return 0;
+}
+
 export function createSyncResult(previousState, current, versions, syncedAt = new Date().toISOString()) {
   const previous = previousState.last_synced_sources ?? {};
   const bootstrap = Object.keys(previous).length === 0;
@@ -49,7 +78,11 @@ export function createSyncResult(previousState, current, versions, syncedAt = ne
 
   for (const name of changed) {
     const currentVersion = versions[name];
-    const nextVersion = incrementPatch(currentVersion);
+    const previousVersion = previousState.last_synced_versions?.[name] ?? currentVersion;
+    const minimumVersion = incrementPatch(previousVersion);
+    const nextVersion = compareVersions(currentVersion, minimumVersion) >= 0
+      ? currentVersion
+      : minimumVersion;
     nextSources[name] = current[name];
     nextVersions[name] = nextVersion;
     updates.push({
