@@ -107,11 +107,11 @@ export async function syncPluginPackages(root, previousState, current, syncedAt 
     const manifestPath = path.join(root, config.manifest);
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.version = update.next_version;
-    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`);
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   }
 
-  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\\n`);
-  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\\n`);
+  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\n`);
+  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\n`);
   return result;
 }
 
@@ -123,7 +123,7 @@ async function main() {
     rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
   };
   const result = await syncPluginPackages(root, previousState, current);
-  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\\n`);
+  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\n`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch(error => {
