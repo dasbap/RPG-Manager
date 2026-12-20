@@ -23,6 +23,13 @@ test("Windows npm invocation quotes safe arguments containing spaces", () => {
   });
 });
 
+test("Windows npm invocation preserves escaped literal test-name patterns", () => {
+  assert.deepEqual(npmInvocation(["run", "test", "--", "--test-name-pattern=foo\\\\(bar\\\\)"], "win32", {}), {
+    command: "cmd.exe",
+    args: ["/d", "/s", "/c", 'npm.cmd run test -- "--test-name-pattern=foo\\\\(bar\\\\)"']
+  });
+});
+
 test("Windows npm invocation rejects command metacharacters", () => {
   assert.throws(() => npmInvocation(["run", "test", "--", "name&whoami"], "win32", {}), /Argument npm invalide/);
 });
