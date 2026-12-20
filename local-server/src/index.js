@@ -99,11 +99,10 @@ const server = new McpServer({
 });
 
 server.registerTool("get_plugin_version", {
-  description: "Retourne le nom et la version SemVer du serveur MCP local depuis son package.json.",
+  description: "Diagnostique les versions SemVer du plugin, du serveur MCP et les versions déclarées de ses dépendances.",
   inputSchema: {}
 }, async () => textResult({
-  name: pluginVersion.name,
-  version: pluginVersion.version,
+  ...pluginVersion,
   versioning: "SemVer 2.0.0"
 }));
 
