@@ -1,19 +1,29 @@
 # Synchronisation des plugins ChatGPT
 
-Le workflow `.github/workflows/sync-chatgpt-plugins.yml` s'exécute après chaque push sur `main` et peut aussi être lancé manuellement.
+Le workflow `.github/workflows/sync-chatgpt-plugins.yml` détecte les changements après chaque push sur `main`. Il peut aussi être lancé manuellement depuis `main`.
 
 ## Sources surveillées
 
-- `RPG Manager Local` : arbre Git `local-server/` dans ce dépôt.
-- `RPG Manager` : dernier commit de `dasbap/jeux_RPG:master`.
+- `RPG Manager Local` : empreinte de l'arbre Git `local-server/` dans ce dépôt.
+- `RPG Manager` : empreinte du dernier commit de la branche par défaut de `dasbap/jeux_RPG`, découverte dynamiquement via l'API GitHub.
 
-Les deux empreintes sont comparées indépendamment à `.github/plugin-sync-state.json`. Le script `scripts/plugin-sync-detect.mjs` produit un rapport et ne modifie jamais l'état de synchronisation.
+Le dépôt `dasbap/jeux_RPG` est public. Sa lecture ne dépend donc pas d'un accès inter-dépôts privé accordé au `GITHUB_TOKEN`.
+
+## Détection et confirmation
+
+Les deux empreintes sont comparées indépendamment à `.github/plugin-sync-state.json`.
+
+Un push sur `main` ne modifie jamais l'état confirmé. Si des changements sont détectés, le workflow publie un rapport et signale les plugins qui nécessitent une synchronisation Marketplace.
+
+Après avoir effectué la synchronisation dans ChatGPT (`Administration > Plugins > Marketplaces > Synchroniser maintenant`), lancer le workflow manuellement depuis `main` avec l'entrée `confirm_sync` activée. Cette confirmation est une attestation explicite de l'opérateur : le workflow enregistre alors les empreintes des deux sources et la date de confirmation. Le commit automatique de l'état est ignoré par le déclencheur `push` pour éviter une exécution récursive.
+
+Le workflow refuse d'enregistrer l'état confirmé depuis une exécution lancée sur une branche autre que `main`.
 
 ## Limite de publication
 
-Le connecteur Plugin Creator permet actuellement de publier une archive via une action ChatGPT authentifiée, mais aucune API ou CLI officielle appelable depuis GitHub Actions n'est disponible dans l'environnement du projet. Le workflow est donc volontairement un précontrôle : il détecte les changements et publie un rapport d'artefact, mais ne fabrique pas une fausse confirmation de publication, n'incrémente pas les versions Marketplace et ne modifie pas `last_successful_sync`.
+Ce workflow ne publie pas les plugins, n'incrémente pas leurs versions Marketplace et ne vérifie pas automatiquement une release. Aucune API ou CLI officielle de publication Plugin Creator n'est configurée pour GitHub Actions dans ce projet.
 
-La synchronisation complète (incrément SemVer, publication, lecture de la release puis mise à jour atomique de l'état) nécessite un mécanisme officiel de publication utilisable depuis CI. Tant que ce mécanisme n'est pas disponible, les sources modifiées restent détectées à chaque exécution, ce qui évite de perdre une publication en attente.
+La détection et la confirmation de synchronisation sont donc séparées : l'état ne progresse qu'après une confirmation manuelle explicite, jamais simplement parce que le workflow a été exécuté.
 
 ## Tests
 
