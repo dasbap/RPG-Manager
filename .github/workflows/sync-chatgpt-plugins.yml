@@ -8,8 +8,13 @@ on:
       - .github/plugin-sync-state.json
   workflow_dispatch:
     inputs:
-      confirm_sync:
-        description: "Confirmer que les plugins concernés ont déjà été synchronisés dans la Marketplace"
+      confirm_rpg_manager_local:
+        description: "Confirmer que RPG Manager Local a été synchronisé dans la Marketplace"
+        required: true
+        default: false
+        type: boolean
+      confirm_rpg_manager:
+        description: "Confirmer que RPG Manager a été synchronisé dans la Marketplace"
         required: true
         default: false
         type: boolean
@@ -27,6 +32,7 @@ jobs:
     outputs:
       has_changes: ${{ steps.detect.outputs.has_changes }}
       changed_apps: ${{ steps.detect.outputs.changed_apps }}
+      confirmed_apps: ${{ steps.detect.outputs.confirmed_apps }}
       status: ${{ steps.detect.outputs.status }}
       sync_confirmed: ${{ steps.detect.outputs.sync_confirmed }}
     steps:
@@ -63,7 +69,8 @@ jobs:
         env:
           LOCAL_SERVER_SHA: ${{ steps.fingerprints.outputs.local_server_sha }}
           RPG_MANAGER_SOURCE_SHA: ${{ steps.fingerprints.outputs.rpg_manager_source_sha }}
-          CONFIRM_SYNC: ${{ inputs.confirm_sync && github.ref == 'refs/heads/main' }}
+          CONFIRM_RPG_MANAGER_LOCAL: ${{ inputs.confirm_rpg_manager_local && github.ref == 'refs/heads/main' }}
+          CONFIRM_RPG_MANAGER: ${{ inputs.confirm_rpg_manager && github.ref == 'refs/heads/main' }}
         run: node scripts/plugin-sync-detect.mjs
 
       - name: Publish synchronization report
@@ -83,8 +90,8 @@ jobs:
           fi
 
       - name: Explain pending synchronization
-        if: steps.detect.outputs.has_changes == 'true' && steps.detect.outputs.sync_confirmed != 'true'
+        if: steps.detect.outputs.has_changes == 'true'
         run: |
-          echo "::warning::Source changes detected for: ${{ steps.detect.outputs.changed_apps }}."
+          echo "::warning::Source changes still pending for: ${{ steps.detect.outputs.changed_apps }}."
           echo "::warning::No plugin was published by this workflow. Synchronize the affected plugins in ChatGPT Administration > Plugins > Marketplaces."
-          echo "::warning::After the Marketplace synchronization, run this workflow manually on main with confirm_sync enabled."
+          echo "::warning::After synchronization, run this workflow manually on main and confirm only the plugins actually synchronized."
