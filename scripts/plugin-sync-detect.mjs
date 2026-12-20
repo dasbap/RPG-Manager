@@ -44,6 +44,7 @@ export function createSyncResult(previousState, current, confirmations, confirme
       const confirmation = confirmations[item.app] ?? {};
       return confirmation.confirmed === true
         && confirmation.version === item.next_version
+        && confirmation.source_sha === item.source_sha
         && typeof confirmation.release_id === "string"
         && confirmation.release_id.trim().length > 0;
     })
@@ -116,11 +117,13 @@ async function main() {
     rpg_manager_local: {
       confirmed: process.env.CONFIRM_RPG_MANAGER_LOCAL === "true",
       version: process.env.CONFIRMED_VERSION_RPG_MANAGER_LOCAL ?? "",
+      source_sha: process.env.CONFIRMED_SOURCE_SHA_RPG_MANAGER_LOCAL ?? "",
       release_id: process.env.CONFIRMED_RELEASE_ID_RPG_MANAGER_LOCAL ?? ""
     },
     rpg_manager: {
       confirmed: process.env.CONFIRM_RPG_MANAGER === "true",
       version: process.env.CONFIRMED_VERSION_RPG_MANAGER ?? "",
+      source_sha: process.env.CONFIRMED_SOURCE_SHA_RPG_MANAGER ?? "",
       release_id: process.env.CONFIRMED_RELEASE_ID_RPG_MANAGER ?? ""
     }
   };
