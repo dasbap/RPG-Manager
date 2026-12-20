@@ -105,3 +105,23 @@ test("rejects a release attestation for a different source fingerprint", () => {
   assert.equal(result.report.sync_confirmed, false);
   assert.deepEqual(result.state, previousState);
 });
+
+test("does not prepare a second release for an already confirmed source", () => {
+  const first = createSyncResult(initialState(), {
+    rpg_manager_local: sha("c"),
+    rpg_manager: sha("d")
+  }, {
+    rpg_manager_local: {
+      confirmed: true,
+      version: "1.0.3",
+      source_sha: sha("c"),
+      release_id: "release-local-3"
+    }
+  });
+  const second = createSyncResult(first.state, {
+    rpg_manager_local: sha("c"),
+    rpg_manager: sha("d")
+  }, {});
+  assert.deepEqual(second.report.changed, ["rpg_manager"]);
+  assert.deepEqual(second.report.plan.map(item => item.app), ["rpg_manager"]);
+});
