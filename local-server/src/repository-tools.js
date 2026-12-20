@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, realpath, stat, lstat, writeFile } from "node
 import path from "node:path";
 import { z } from "zod";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
+import { npmInvocation } from "./npm-runner.js";
 
 const execFileAsync = promisify(execFile);
 const ignoredDirectories = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".wrangler"]);
@@ -321,8 +322,7 @@ export function registerWorkspaceTools(server, pluginRoot, { testCommandRunner =
       if (test_path) throw new Error("test_path n'est pas utilisé pour les tests du plugin.");
       cwd = path.join(root, "local-server");
       await ensureInsideRoot(root, cwd);
-      command = "npm";
-      args = ["run", suite];
+      ({ command, args } = npmInvocation(["run", suite]));
     } else {
       if (suite !== "test") throw new Error("jeux_RPG ne propose ici que la suite pytest.");
       if (test_path && !isSafeRelativePath(test_path)) throw new Error("Chemin de test invalide.");
