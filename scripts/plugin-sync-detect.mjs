@@ -6,31 +6,45 @@ export function detectChanges(previous, current) {
     .map(([name]) => name);
 }
 
-export function createSyncResult(previousState, current, confirmSync, confirmedAt = new Date().toISOString()) {
+export function createSyncResult(previousState, current, confirmations, confirmedAt = new Date().toISOString()) {
   const previous = previousState.last_confirmed_sync ?? {};
   const changed = detectChanges(previous, current);
-  const state = confirmSync
+  const confirmed = Object.entries(confirmations)
+    .filter(([name, requested]) => requested && Object.hasOwn(current, name))
+    .map(([name]) => name);
+  const pending = changed.filter(name => !confirmed.includes(name));
+  const nextConfirmed = { ...previous };
+  const nextDates = { ...(previousState.last_confirmed_at ?? {}) };
+
+  for (const name of confirmed) {
+    nextConfirmed[name] = current[name];
+    nextDates[name] = confirmedAt;
+  }
+
+  const state = confirmed.length
     ? {
         schema_version: 2,
-        last_confirmed_sync: current,
-        last_confirmed_at: confirmedAt
+        last_confirmed_sync: nextConfirmed,
+        last_confirmed_at: nextDates
       }
     : previousState;
   const report = {
-    status: confirmSync
-      ? "sync_confirmed"
-      : changed.length
-        ? "sync_confirmation_required"
+    status: pending.length
+      ? "sync_confirmation_required"
+      : confirmed.length
+        ? "sync_confirmed"
         : "sources_match_last_confirmation",
     changed,
+    confirmed,
+    pending,
     current,
     previous,
-    sync_confirmed: confirmSync,
+    sync_confirmed: confirmed.length > 0,
     publication_automated: false,
-    reason: confirmSync
-      ? "The operator confirmed that the Marketplace synchronization was completed. Source fingerprints were recorded."
-      : changed.length
-        ? "Source changes are pending. Synchronize the affected plugins in ChatGPT Administration > Plugins > Marketplaces, then manually run this workflow with confirm_sync enabled."
+    reason: pending.length
+      ? `Synchronization remains pending for: ${pending.join(", ")}. Confirm only the plugins that were actually synchronized in the Marketplace.`
+      : confirmed.length
+        ? "The operator confirmed the Marketplace synchronization for the listed plugins. Their source fingerprints were recorded."
         : "Both source fingerprints match the last operator-confirmed Marketplace synchronization."
   };
   return { report, state };
@@ -51,18 +65,22 @@ async function main() {
     }
   }
 
-  const confirmSync = process.env.CONFIRM_SYNC === "true";
-  const { report, state } = createSyncResult(previousState, current, confirmSync);
+  const confirmations = {
+    rpg_manager_local: process.env.CONFIRM_RPG_MANAGER_LOCAL === "true",
+    rpg_manager: process.env.CONFIRM_RPG_MANAGER === "true"
+  };
+  const { report, state } = createSyncResult(previousState, current, confirmations);
 
-  if (confirmSync) {
+  if (report.sync_confirmed) {
     await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`);
   }
 
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
   if (process.env.GITHUB_OUTPUT) {
     const output = [
-      `has_changes=${report.changed.length > 0}`,
-      `changed_apps=${report.changed.join(",")}`,
+      `has_changes=${report.pending.length > 0}`,
+      `changed_apps=${report.pending.join(",")}`,
+      `confirmed_apps=${report.confirmed.join(",")}`,
       `status=${report.status}`,
       `sync_confirmed=${report.sync_confirmed}`
     ].join("\n") + "\n";
