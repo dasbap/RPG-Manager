@@ -47,7 +47,7 @@ jobs:
           local_tunnel_sha="$(git rev-parse HEAD:skills/rpg-manager-local-tunnel)"
           local_agent_sha="$(git rev-parse HEAD:skills/rpg-manager-local-auto)"
           local_update_sha="$(git rev-parse HEAD:skills/rpg-manager-local-plugin-update)"
-          local_fingerprint="$(printf '%s\n%s\n%s\n%s\n' "$local_server_sha" "$local_guard_sha" "$local_tunnel_sha" "$local_agent_sha" "$local_update_sha" | sha256sum | cut -d ' ' -f1)"
+          local_fingerprint="$(printf '%s\n%s\n%s\n%s\n%s\n' "$local_server_sha" "$local_guard_sha" "$local_tunnel_sha" "$local_agent_sha" "$local_update_sha" | sha256sum | cut -d ' ' -f1)"
 
           auth_args=()
           if [ -n "$JEUX_RPG_READ_TOKEN" ]; then
