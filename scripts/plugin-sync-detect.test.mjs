@@ -54,8 +54,8 @@ test("does not advance state without a matching version and release ID", () => {
     rpg_manager_local: sha("c"),
     rpg_manager: sha("d")
   }, {
-    rpg_manager_local: { confirmed: true, version: "1.0.4", release_id: "rel-1" },
-    rpg_manager: { confirmed: true, version: "1.0.2", release_id: "" }
+    rpg_manager_local: { confirmed: true, version: "1.0.4", source_sha: sha("c"), release_id: "rel-1" },
+    rpg_manager: { confirmed: true, version: "1.0.2", source_sha: sha("d"), release_id: "" }
   });
   assert.equal(result.report.sync_confirmed, false);
   assert.deepEqual(result.state, previousState);
@@ -68,7 +68,7 @@ test("records one plugin only after its planned version and release ID are attes
     rpg_manager_local: sha("c"),
     rpg_manager: sha("d")
   }, {
-    rpg_manager_local: { confirmed: true, version: "1.0.3", release_id: "release-local-3" }
+    rpg_manager_local: { confirmed: true, version: "1.0.3", source_sha: sha("c"), release_id: "release-local-3" }
   }, "2026-12-20T00:00:00.000Z");
   assert.deepEqual(result.report.confirmed, ["rpg_manager_local"]);
   assert.deepEqual(result.report.pending, ["rpg_manager"]);
@@ -83,8 +83,25 @@ test("does not claim that a supplied release ID was technically verified", () =>
     rpg_manager_local: sha("c"),
     rpg_manager: sha("b")
   }, {
-    rpg_manager_local: { confirmed: true, version: "1.0.3", release_id: "operator-provided-id" }
+    rpg_manager_local: { confirmed: true, version: "1.0.3", source_sha: sha("c"), release_id: "operator-provided-id" }
   });
   assert.equal(result.report.release_verified, false);
   assert.match(result.report.reason, /cannot independently verify/);
+});
+
+test("rejects a release attestation for a different source fingerprint", () => {
+  const previousState = initialState();
+  const result = createSyncResult(previousState, {
+    rpg_manager_local: sha("c"),
+    rpg_manager: sha("b")
+  }, {
+    rpg_manager_local: {
+      confirmed: true,
+      version: "1.0.3",
+      source_sha: sha("a"),
+      release_id: "release-local-3"
+    }
+  });
+  assert.equal(result.report.sync_confirmed, false);
+  assert.deepEqual(result.state, previousState);
 });
