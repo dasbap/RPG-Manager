@@ -45,3 +45,37 @@ test("accepts the same PR version across successive pushes", () => {
   assert.equal(laterPush.valid, true);
   assert.equal(laterPush.nextVersion, firstPush.nextVersion);
 });
+
+test("rejects a package version downgrade even when only the manifest changes", () => {
+  assert.deepEqual(validateVersionBump({
+    changedFiles: ["plugins/rpg-manager-local/.codex-plugin/plugin.json"],
+    previousVersion: "1.1.0",
+    nextVersion: "1.0.9"
+  }), {
+    required: false,
+    valid: false,
+    previousVersion: "1.1.0",
+    nextVersion: "1.0.9"
+  });
+});
+
+test("allows an unchanged version when only the manifest changes", () => {
+  assert.deepEqual(validateVersionBump({
+    changedFiles: ["plugins/rpg-manager-local/.codex-plugin/plugin.json"],
+    previousVersion: "1.1.0",
+    nextVersion: "1.1.0"
+  }), {
+    required: false,
+    valid: true,
+    previousVersion: "1.1.0",
+    nextVersion: "1.1.0"
+  });
+});
+
+test("rejects a source change without a version increase", () => {
+  assert.equal(validateVersionBump({
+    changedFiles: ["local-server/src/index.js"],
+    previousVersion: "1.1.0",
+    nextVersion: "1.1.0"
+  }).valid, false);
+});
