@@ -1,0 +1,61 @@
+name: ChatGPT plugins sync preflight
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatgpt-plugin-sync
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      has_changes: ${{ steps.detect.outputs.has_changes }}
+      changed_apps: ${{ steps.detect.outputs.changed_apps }}
+      status: ${{ steps.detect.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Read application source fingerprints
+        id: fingerprints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "local_server_sha=$(git rev-parse HEAD:local-server)" >> "$GITHUB_OUTPUT"
+          echo "rpg_manager_source_sha=$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/dasbap/jeux_RPG/branches/master | jq -r '.commit.sha')" >> "$GITHUB_OUTPUT"
+
+      - name: Compare with last successfully synchronized state
+        id: detect
+        env:
+          LOCAL_SERVER_SHA: ${{ steps.fingerprints.outputs.local_server_sha }}
+          RPG_MANAGER_SOURCE_SHA: ${{ steps.fingerprints.outputs.rpg_manager_source_sha }}
+        run: node scripts/plugin-sync-detect.mjs
+
+      - name: Upload synchronization report
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-plugin-sync-report
+          path: plugin-sync-report.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Explain publication blocker
+        if: steps.detect.outputs.has_changes == 'true'
+        run: |
+          echo "::warning::Source changes detected for: ${{ steps.detect.outputs.changed_apps }}."
+          echo "::warning::No plugin was published and no synchronized state was advanced."
+          echo "::warning::GitHub Actions has no configured, supported Plugin Creator publishing API."
