@@ -21,8 +21,8 @@ test("detects both applications independently", () => {
 
 test("treats missing confirmed fingerprints as pending initial sync", () => {
   const current = { rpg_manager_local: "a".repeat(40), rpg_manager: "b".repeat(40) };
-  const result = createSyncResult({ schema_version: 2, last_confirmed_sync: {} }, current, false);
-  assert.deepEqual(result.report.changed, ["rpg_manager_local", "rpg_manager"]);
+  const result = createSyncResult({ schema_version: 2, last_confirmed_sync: {} }, current, {});
+  assert.deepEqual(result.report.pending, ["rpg_manager_local", "rpg_manager"]);
   assert.equal(result.report.status, "sync_confirmation_required");
   assert.deepEqual(result.state.last_confirmed_sync, {});
 });
@@ -33,16 +33,35 @@ test("does not advance synchronization state without explicit confirmation", () 
     last_confirmed_sync: { rpg_manager_local: "a".repeat(40), rpg_manager: "b".repeat(40) }
   };
   const current = { rpg_manager_local: "c".repeat(40), rpg_manager: "d".repeat(40) };
-  const result = createSyncResult(previousState, current, false);
+  const result = createSyncResult(previousState, current, {});
   assert.equal(result.report.sync_confirmed, false);
   assert.deepEqual(result.state, previousState);
 });
 
-test("records both fingerprints only after explicit operator confirmation", () => {
+test("confirms one plugin without marking the other plugin synchronized", () => {
+  const previousState = {
+    schema_version: 2,
+    last_confirmed_sync: { rpg_manager_local: "a".repeat(40), rpg_manager: "b".repeat(40) }
+  };
+  const current = { rpg_manager_local: "c".repeat(40), rpg_manager: "d".repeat(40) };
+  const result = createSyncResult(previousState, current, { rpg_manager_local: true }, "2026-12-20T00:00:00.000Z");
+  assert.deepEqual(result.report.confirmed, ["rpg_manager_local"]);
+  assert.deepEqual(result.report.pending, ["rpg_manager"]);
+  assert.equal(result.state.last_confirmed_sync.rpg_manager_local, current.rpg_manager_local);
+  assert.equal(result.state.last_confirmed_sync.rpg_manager, previousState.last_confirmed_sync.rpg_manager);
+});
+
+test("records both fingerprints only after both explicit confirmations", () => {
   const previousState = { schema_version: 2, last_confirmed_sync: {} };
   const current = { rpg_manager_local: "a".repeat(40), rpg_manager: "b".repeat(40) };
-  const result = createSyncResult(previousState, current, true, "2026-12-20T00:00:00.000Z");
+  const result = createSyncResult(previousState, current, {
+    rpg_manager_local: true,
+    rpg_manager: true
+  }, "2026-12-20T00:00:00.000Z");
   assert.equal(result.report.status, "sync_confirmed");
   assert.deepEqual(result.state.last_confirmed_sync, current);
-  assert.equal(result.state.last_confirmed_at, "2026-12-20T00:00:00.000Z");
+  assert.deepEqual(result.state.last_confirmed_at, {
+    rpg_manager_local: "2026-12-20T00:00:00.000Z",
+    rpg_manager: "2026-12-20T00:00:00.000Z"
+  });
 });
