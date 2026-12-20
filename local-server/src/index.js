@@ -3,15 +3,18 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { z } from "zod";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { deployCloudflareLocal } from "./cloudflare-deploy.js";
 import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { deployCloudflareLocal } from "./cloudflare-deploy.js";
+import { readPluginVersion } from "./plugin-version.js";
 import { isProtectedBranch, isSafeRelativePath, isWithinRoot, isSafeCommandArgument } from "./security.js";
 import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
-import { readPluginVersion } from "./plugin-version.js";
+import { captureControllerWindow, getControllerStatus, startController, stopController } from "./controller-manager.js";
+import { authorizeVisualAccess, requestVisualAccess } from "./visual-access.js";
+import { registerWorkspaceTools } from "./repository-tools.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -97,6 +100,8 @@ const server = new McpServer({
   name: "rpg-manager-local",
   version: pluginVersion.version
 });
+
+registerWorkspaceTools(server, root);
 
 server.registerTool("get_plugin_version", {
   description: "Diagnostique les versions SemVer du plugin, du serveur MCP et les versions déclarées de ses dépendances.",
@@ -263,21 +268,6 @@ server.registerTool("execute_local_command", {
 });
 
 
-server.registerTool("run_powershell_sandbox", {
-  description: "Expose une console à syntaxe PowerShell limitée, réutilisant l'exécuteur local sécurisé et ses contrôles de chemins, liens symboliques et commandes autorisées.",
-  inputSchema: {
-    command: z.enum(["pwd", "Get-Location", "ls", "dir", "Get-ChildItem", "cat", "type", "Get-Content", "grep", "findstr", "Select-String", "git", "node", "npm"]),
-    args: z.array(z.string().max(500)).max(8).default([]),
-    working_directory: z.string().max(500).default(".")
-  }
-}, async ({ command, args, working_directory }) => {
-  if (args.some((arg) => !isSafeCommandArgument(arg))) {
-    throw new Error("Argument refusé par le sandbox.");
-  }
-  return textResult(await executeSafeCommand({ root, command, arguments: args, working_directory }));
-});
-
-
 server.registerTool("get_workflow_status", {
   description: "Retourne immédiatement le dernier état d'un workflow GitHub Actions sans attendre.",
   inputSchema: {
@@ -323,6 +313,75 @@ server.registerTool("cancel_sandbox_task", {
     task_id: z.string().uuid()
   }
 }, async ({ task_id }) => textResult(await cancelSandboxTask(root, task_id)));
+
+
+server.registerTool("run_powershell_sandbox", {
+  description: "Expose une console à syntaxe PowerShell limitée, réutilisant l'exécuteur local sécurisé et ses contrôles de chemins, liens symboliques et commandes autorisées.",
+  inputSchema: {
+    command: z.enum(["pwd", "Get-Location", "ls", "dir", "Get-ChildItem", "cat", "type", "Get-Content", "grep", "findstr", "Select-String", "git", "node", "npm"]),
+    args: z.array(z.string().max(500)).max(8).default([]),
+    working_directory: z.string().max(500).default(".")
+  }
+}, async ({ command, args, working_directory }) => {
+  if (args.some((arg) => !isSafeCommandArgument(arg))) {
+    throw new Error("Argument refusé par le sandbox.");
+  }
+  return textResult(await executeSafeCommand({ root, command, arguments: args, working_directory }));
+});
+
+
+server.registerTool("start_controller", {
+  description: "Démarre le contrôleur graphique Tkinter dans un processus Windows indépendant. RPG_GAME_ROOT doit pointer vers la racine du dépôt du jeu.",
+  inputSchema: {
+    project_directory: z.string().max(500).default("projects/authored")
+  }
+}, async ({ project_directory }) => textResult(await startController({ root, projectDirectory: project_directory })));
+
+server.registerTool("get_controller_status", {
+  description: "Retourne l'état du processus du contrôleur graphique et les dernières sorties disponibles.",
+  inputSchema: {}
+}, async () => textResult(await getControllerStatus(root)));
+
+server.registerTool("stop_controller", {
+  description: "Demande l'arrêt du processus du contrôleur graphique démarré par RPG Manager Local.",
+  inputSchema: {}
+}, async () => textResult(await stopController(root)));
+
+server.registerTool("request_controller_window_access", {
+  description: "Crée une demande d'accès visuel temporaire. Aucune capture n'est réalisée avant l'autorisation explicite de l'utilisateur.",
+  inputSchema: {}
+}, async () => {
+  const status = await getControllerStatus(root);
+  if (status.status !== "running") throw new Error("Le contrôleur doit être démarré avant de demander une capture.");
+  return textResult(await requestVisualAccess({ root }));
+});
+
+server.registerTool("authorize_controller_window_access", {
+  description: "Autorise une seule capture de la fenêtre du contrôleur après confirmation explicite exacte de l'utilisateur. L'autorisation expire après 60 secondes.",
+  inputSchema: {
+    request_id: z.string().uuid(),
+    confirmation: z.string().min(1).max(200)
+  }
+}, async ({ request_id, confirmation }) => textResult(await authorizeVisualAccess({
+  root,
+  requestId: request_id,
+  confirmation
+})));
+
+server.registerTool("capture_controller_window", {
+  description: "Capture uniquement la fenêtre principale du contrôleur. Exige un identifiant d'autorisation explicite non expiré et à usage unique. Ne permet aucun clic ni saisie.",
+  inputSchema: {
+    access_id: z.string().uuid()
+  }
+}, async ({ access_id }) => {
+  const capture = await captureControllerWindow({ root, accessId: access_id });
+  return {
+    content: [
+      { type: "text", text: JSON.stringify({ captured_at: capture.captured_at, process_id: capture.process_id, scope: "controller-window-only", permission: "single-use" }) },
+      { type: "image", data: capture.data, mimeType: capture.mimeType }
+    ]
+  };
+});
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
