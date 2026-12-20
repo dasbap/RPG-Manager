@@ -27,7 +27,7 @@ export function detectChanges(previous, current) {
 }
 
 export function incrementPatch(version) {
-  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
+  const match = /^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(version);
   if (!match) throw new Error(`Invalid SemVer version: ${version}`);
   const patch = Number(match[3]);
   if (!Number.isSafeInteger(patch) || patch === Number.MAX_SAFE_INTEGER) {
@@ -38,9 +38,12 @@ export function incrementPatch(version) {
 
 export function createSyncResult(previousState, current, versions, syncedAt = new Date().toISOString()) {
   const previous = previousState.last_synced_sources ?? {};
-  const changed = detectChanges(previous, current);
-  const nextSources = { ...previous };
-  const nextVersions = { ...(previousState.last_synced_versions ?? versions) };
+  const bootstrap = Object.keys(previous).length === 0;
+  const changed = bootstrap ? [] : detectChanges(previous, current);
+  const nextSources = bootstrap ? { ...current } : { ...previous };
+  const nextVersions = bootstrap
+    ? { ...versions }
+    : { ...(previousState.last_synced_versions ?? versions) };
   const updates = [];
 
   for (const name of changed) {
@@ -67,7 +70,11 @@ export function createSyncResult(previousState, current, versions, syncedAt = ne
       last_synced_at: changed.length ? syncedAt : (previousState.last_synced_at ?? {})
     },
     report: {
-      status: changed.length ? "marketplace_packages_updated" : "marketplace_packages_current",
+      status: bootstrap
+        ? "marketplace_packages_bootstrapped"
+        : changed.length
+          ? "marketplace_packages_updated"
+          : "marketplace_packages_current",
       changed,
       updates,
       synced_at: syncedAt,
@@ -107,11 +114,11 @@ export async function syncPluginPackages(root, previousState, current, syncedAt 
     const manifestPath = path.join(root, config.manifest);
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.version = update.next_version;
-    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`);
   }
 
-  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\n`);
-  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\n`);
+  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\\n`);
+  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\\n`);
   return result;
 }
 
@@ -123,11 +130,11 @@ async function main() {
     rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
   };
   const result = await syncPluginPackages(root, previousState, current);
-  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\\n`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch(error => {
-    process.stderr.write(`${error.message}\n`);
+    process.stderr.write(`${error.message}\\n`);
     process.exitCode = 1;
   });
 }
