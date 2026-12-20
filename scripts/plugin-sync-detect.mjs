@@ -18,7 +18,7 @@ export function detectChanges(previous, current) {
 }
 
 export function incrementPatch(version) {
-  const match = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(version);
+  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
   if (!match) throw new Error(`Invalid SemVer version: ${version}`);
   const patch = Number(match[3]);
   if (!Number.isSafeInteger(patch) || patch === Number.MAX_SAFE_INTEGER) {
