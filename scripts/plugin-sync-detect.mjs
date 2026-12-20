@@ -6,6 +6,7 @@ export const PLUGINS = {
     directory: "plugins/rpg-manager-local",
     manifest: "plugins/rpg-manager-local/.codex-plugin/plugin.json",
     skills: [
+      ["skills/rpg-manager-local-auto", "plugins/rpg-manager-local/skills/local-agent-auto"],
       ["skills/rpg-manager-local-tunnel", "plugins/rpg-manager-local/skills/rpg-manager-local-tunnel"],
       ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"]
     ]
