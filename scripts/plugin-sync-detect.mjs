@@ -27,13 +27,13 @@ export function detectChanges(previous, current) {
 }
 
 export function incrementPatch(version) {
-  const match = /^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/.exec(version);
-  if (!match) throw new Error(`Invalid SemVer version: ${version}`);
+  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
+  if (!match) throw new Error(\`Invalid SemVer version: \${version}\`);
   const patch = Number(match[3]);
   if (!Number.isSafeInteger(patch) || patch === Number.MAX_SAFE_INTEGER) {
-    throw new Error(`Patch version cannot be incremented safely: ${version}`);
+    throw new Error(\`Patch version cannot be incremented safely: \${version}\`);
   }
-  return `${match[1]}.${match[2]}.${patch + 1}`;
+  return \`\${match[1]}.\${match[2]}.\${patch + 1}\`;
 }
 
 export function createSyncResult(previousState, current, versions, syncedAt = new Date().toISOString()) {
@@ -96,14 +96,14 @@ async function syncSkills(root, pluginName) {
 export async function syncPluginPackages(root, previousState, current, syncedAt = new Date().toISOString()) {
   for (const [name, fingerprint] of Object.entries(current)) {
     if (!fingerprint || !/^[a-f0-9]{40,64}$/i.test(fingerprint)) {
-      throw new Error(`Missing or invalid source fingerprint for ${name}`);
+      throw new Error(\`Missing or invalid source fingerprint for \${name}\`);
     }
   }
 
   const versions = {};
   for (const [name, config] of Object.entries(PLUGINS)) {
     const manifest = JSON.parse(await readFile(path.join(root, config.manifest), "utf8"));
-    if (manifest.name !== name) throw new Error(`Plugin identity mismatch for ${name}`);
+    if (manifest.name !== name) throw new Error(\`Plugin identity mismatch for \${name}\`);
     versions[name] = manifest.version;
     await syncSkills(root, name);
   }
@@ -114,11 +114,11 @@ export async function syncPluginPackages(root, previousState, current, syncedAt 
     const manifestPath = path.join(root, config.manifest);
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.version = update.next_version;
-    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`);
+    await writeFile(manifestPath, \`\${JSON.stringify(manifest, null, 2)}\n\`);
   }
 
-  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\\n`);
-  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\\n`);
+  await writeFile(path.join(root, ".github/plugin-sync-state.json"), \`\${JSON.stringify(result.state, null, 2)}\n\`);
+  await writeFile(path.join(root, "plugin-sync-report.json"), \`\${JSON.stringify(result.report, null, 2)}\n\`);
   return result;
 }
 
@@ -130,11 +130,11 @@ async function main() {
     rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
   };
   const result = await syncPluginPackages(root, previousState, current);
-  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\\n`);
+  process.stdout.write(\`\${JSON.stringify(result.report, null, 2)}\n\`);
 }
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (import.meta.url === \`file://\${process.argv[1]}\`) {
   main().catch(error => {
-    process.stderr.write(`${error.message}\\n`);
+    process.stderr.write(\`\${error.message}\n\`);
     process.exitCode = 1;
   });
 }
