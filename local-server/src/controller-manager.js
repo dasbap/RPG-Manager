@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, open, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -32,21 +32,62 @@ async function writeState(root, state) {
   await writeFile(path.join(directory, "controller.json"), JSON.stringify(state, null, 2), { mode: 0o600 });
 }
 
+async function isLockOwnerAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+async function removeAbandonedStartLock(lockPath) {
+  let lock;
+  try {
+    lock = JSON.parse(await readFile(lockPath, "utf8"));
+  } catch {
+    const info = await stat(lockPath).catch(() => null);
+    if (!info || Date.now() - info.mtimeMs < 300000) return false;
+  }
+  if (lock && await isLockOwnerAlive(lock.pid)) return false;
+  const stalePath = `${lockPath}.stale-${randomUUID()}`;
+  try {
+    await rename(lockPath, stalePath);
+  } catch {
+    return false;
+  }
+  await rm(stalePath, { force: true });
+  return true;
+}
+
 async function withStartLock(root, callback) {
   const directory = stateDirectory(root);
   await mkdir(directory, { recursive: true, mode: 0o700 });
   const lockPath = path.join(directory, "start.lock");
+  const token = randomUUID();
   let handle;
   try {
     handle = await open(lockPath, "wx", 0o600);
-  } catch {
-    throw new Error("Une opération sur le contrôleur est déjà en cours.");
+  } catch (error) {
+    if (error?.code !== "EEXIST" || !(await removeAbandonedStartLock(lockPath))) {
+      throw new Error("Une opération sur le contrôleur est déjà en cours.");
+    }
+    try {
+      handle = await open(lockPath, "wx", 0o600);
+    } catch {
+      throw new Error("Une opération sur le contrôleur est déjà en cours.");
+    }
   }
   try {
+    await handle.writeFile(JSON.stringify({ pid: process.pid, token, created_at: new Date().toISOString() }));
     return await callback();
   } finally {
     await handle.close();
-    await rm(lockPath, { force: true });
+    try {
+      const current = JSON.parse(await readFile(lockPath, "utf8"));
+      if (current.token === token) await rm(lockPath, { force: true });
+    } catch {}
   }
 }
 
