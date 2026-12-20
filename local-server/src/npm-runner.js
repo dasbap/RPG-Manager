@@ -2,10 +2,10 @@ export function npmInvocation(args, platform = process.platform, environment = p
   if (platform !== "win32") return { command: "npm", args };
   const safeArguments = args.map((argument) => {
     const value = String(argument);
-    if (!/^[A-Za-z0-9_./:= -]+$/.test(value)) {
+    if (!/^[A-Za-z0-9_./:= \\()[\]{}.*+?^$|,;\\-]+$/.test(value)) {
       throw new Error("Argument npm invalide pour l'exécution Windows.");
     }
-    return value.includes(" ") ? `"${value}"` : value;
+    return /[^A-Za-z0-9_./:= -]/.test(value) ? `"${value}"` : value;
   });
   return {
     command: environment.ComSpec || environment.COMSPEC || "cmd.exe",
