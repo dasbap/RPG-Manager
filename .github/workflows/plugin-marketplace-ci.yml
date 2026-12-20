@@ -10,7 +10,6 @@ on:
       - "scripts/plugin-sync-detect.test.mjs"
       - "scripts/marketplace-validation.test.mjs"
       - "scripts/plugin-sync-integration.test.mjs"
-      - "scripts/plugin-sync-integration.test.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
       - ".github/workflows/plugin-marketplace-ci.yml"
       - "plugin.json"
