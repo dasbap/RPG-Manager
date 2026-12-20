@@ -39,6 +39,19 @@ test("updates only the package whose source changed", () => {
   assert.equal(result.state.last_synced_sources.rpg_manager, hash("b"));
 });
 
+test("preserves a version already bumped by the pull request", () => {
+  const result = createSyncResult(state(), {
+    rpg_manager_local: hash("c"),
+    rpg_manager: hash("b")
+  }, {
+    rpg_manager_local: "1.0.7",
+    rpg_manager: "1.0.1"
+  });
+  assert.deepEqual(result.updates.map(item => [item.app, item.next_version]), [
+    ["rpg_manager_local", "1.0.7"]
+  ]);
+});
+
 test("updates both packages independently when both sources change", () => {
   const result = createSyncResult(state(), {
     rpg_manager_local: hash("c"),
