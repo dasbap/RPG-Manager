@@ -1,0 +1,18 @@
+{
+  "apps": "./.app.json",
+  "author": {
+    "name": "App developer"
+  },
+  "description": "Accès sécurisé au dépôt local RPG Manager via MCP",
+  "interface": {
+    "capabilities": [],
+    "category": "Other",
+    "defaultPrompt": null,
+    "developerName": "App developer",
+    "displayName": "RPG Manager Local",
+    "longDescription": "Accès sécurisé au dépôt local RPG Manager via MCP",
+    "shortDescription": "Accès sécurisé au dépôt local RPG Manager via MCP"
+  },
+  "name": "dev-6b26e6c83c648191b8e31f16dcb999de",
+  "version": "1.0.2"
+}
