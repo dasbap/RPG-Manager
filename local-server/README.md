@@ -165,3 +165,18 @@ Les commandes de lecture et de recherche restent confinées à la racine du dép
 Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le manifeste racine `plugin.json` conserve sa propre version de distribution et doit être aligné lors d'une publication.
 
 Le projet suit Semantic Versioning 2.0.0 : MAJOR pour les ruptures, MINOR pour les ajouts compatibles et PATCH pour les corrections compatibles. Consulter `../CHANGELOG.md` avant chaque publication.
+
+
+## Tests ciblés
+
+L'outil MCP `run_local_tests` accepte les paramètres facultatifs `test_file` et `test_name` pour cibler les tests Node.js du dossier `local-server/test/`.
+
+Exemples :
+
+```json
+{"target":"local-server","suite":"test","test_file":"test/security.test.js"}
+{"target":"local-server","suite":"test","test_name":"rejects traversal"}
+{"target":"local-server","suite":"test","test_file":"test/security.test.js","test_name":"rejects traversal"}
+```
+
+`test_name` est traité comme une chaîne littérale, pas comme une expression régulière. Le ciblage n'est pas disponible pour `typecheck` ni pour la suite `server`. Les chemins sont limités aux fichiers `.test.js` sous `local-server/test/`; les chemins traversants, fichiers absents et liens symboliques sont refusés. Sans ces paramètres, la suite complète est exécutée comme auparavant.

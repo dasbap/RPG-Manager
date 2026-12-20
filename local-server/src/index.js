@@ -12,6 +12,7 @@ import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
 import { readPluginVersion } from "./plugin-version.js";
+import { buildLocalTestArguments } from "./local-test-runner.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
@@ -222,21 +223,40 @@ server.registerTool("get_git_diff", {
 });
 
 server.registerTool("run_local_tests", {
-  description: "Lance uniquement les scripts typecheck ou test autorisés dans server/ ou local-server/. Aucune commande arbitraire n'est acceptée.",
+  description: "Lance les scripts typecheck ou test autorisés dans server/ ou local-server/. Pour local-server, un fichier de test et/ou un nom de test peuvent cibler l'exécution.",
   inputSchema: {
     suite: z.enum(["typecheck", "test"]),
-    target: z.enum(["server", "local-server"])
+    target: z.enum(["server", "local-server"]),
+    test_file: z.string().min(1).max(240).optional(),
+    test_name: z.string().min(1).max(160).optional()
   }
-}, async ({ suite, target }) => {
+}, async ({ suite, target, test_file, test_name }) => {
   const directory = path.join(root, target);
   await ensureInsideRoot(directory);
-  const { stdout, stderr } = await execFileAsync("npm", ["run", suite], {
+  const testArguments = await buildLocalTestArguments({
+    root,
+    target,
+    suite,
+    testFile: test_file,
+    testName: test_name
+  });
+  const npmArguments = ["run", suite];
+  if (testArguments.length) npmArguments.push("--", ...testArguments);
+  const { stdout, stderr } = await execFileAsync("npm", npmArguments, {
     cwd: directory,
     windowsHide: true,
     timeout: 120000,
     maxBuffer: 2 * 1024 * 1024
   });
-  return textResult({ target, suite, success: true, stdout: stdout.slice(-30000), stderr: stderr.slice(-10000) });
+  return textResult({
+    target,
+    suite,
+    test_file: test_file ?? null,
+    test_name: test_name ?? null,
+    success: true,
+    stdout: stdout.slice(-30000),
+    stderr: stderr.slice(-10000)
+  });
 });
 
 server.registerTool("deploy_cloudflare_local", {
