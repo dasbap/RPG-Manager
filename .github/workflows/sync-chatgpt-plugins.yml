@@ -43,7 +43,8 @@ jobs:
         run: |
           local_server_sha="$(git rev-parse HEAD:local-server)"
           local_guard_sha="$(git rev-parse HEAD:skills/rpg-manager-local-version-guard)"
-          local_fingerprint="$(printf '%s\n%s\n' "$local_server_sha" "$local_guard_sha" | sha256sum | cut -d ' ' -f1)"
+          local_tunnel_sha="$(git rev-parse HEAD:skills/rpg-manager-local-tunnel)"
+          local_fingerprint="$(printf '%s\n%s\n%s\n' "$local_server_sha" "$local_guard_sha" "$local_tunnel_sha" | sha256sum | cut -d ' ' -f1)"
 
           auth_args=()
           if [ -n "$JEUX_RPG_READ_TOKEN" ]; then
