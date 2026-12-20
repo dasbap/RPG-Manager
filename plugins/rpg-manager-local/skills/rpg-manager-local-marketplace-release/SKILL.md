@@ -1,5 +1,5 @@
 ---
-name: "rpg-manager-local-marketplace-release"
+name: rpg-manager-local-marketplace-release
 description: "Use this skill whenever updating, versioning, packaging, publishing, or synchronizing the RPG Manager Local plugin with the ChatGPT Marketplace. It automates the release workflow by reviewing GitHub changes, determining the appropriate SemVer increment based on functional scope rather than commit or push count, updating plugin manifests, validating skills and plugin files, preparing a complete package while preserving existing app configuration and bindings, publishing through Plugin Creator, and verifying the published release against the GitHub source."
 ---
 
