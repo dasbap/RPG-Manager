@@ -50,21 +50,33 @@ test("updates both packages independently when both sources change", () => {
   assert.deepEqual(result.updates.map(item => item.next_version), ["1.0.3", "1.0.2"]);
 });
 
-test("initializes both packages from an empty synchronization state", () => {
+test("bootstraps an empty synchronization state without bumping package versions", () => {
   const result = createSyncResult({
     schema_version: 4,
     last_synced_sources: {},
-    last_synced_versions: {},
+    last_synced_versions: {
+      rpg_manager_local: "1.0.2",
+      rpg_manager: "1.0.1"
+    },
     last_synced_at: {}
   }, {
     rpg_manager_local: hash("a"),
     rpg_manager: hash("b")
   }, {
-    rpg_manager_local: "1.0.2",
+    rpg_manager_local: "1.0.4",
+    rpg_manager: "1.0.1"
+  }, "2026-12-20T00:00:00.000Z");
+  assert.deepEqual(result.changed, []);
+  assert.deepEqual(result.updates, []);
+  assert.equal(result.report.status, "marketplace_packages_bootstrapped");
+  assert.deepEqual(result.state.last_synced_sources, {
+    rpg_manager_local: hash("a"),
+    rpg_manager: hash("b")
+  });
+  assert.deepEqual(result.state.last_synced_versions, {
+    rpg_manager_local: "1.0.4",
     rpg_manager: "1.0.1"
   });
-  assert.deepEqual(result.changed, ["rpg_manager_local", "rpg_manager"]);
-  assert.deepEqual(result.updates.map(item => item.next_version), ["1.0.3", "1.0.2"]);
 });
 
 test("does not bump versions when fingerprints are unchanged", () => {
