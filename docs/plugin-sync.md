@@ -21,9 +21,10 @@ Le connecteur Plugin Creator expose la publication depuis ChatGPT via une archiv
 
 Après publication manuelle de la version prévue dans Plugin Creator, lancer le workflow manuellement sur `main`, cocher uniquement le plugin réellement publié et fournir :
 - la version exacte calculée dans l'artefact ;
+- le SHA source exact affiché dans l'artefact ;
 - le release ID retourné par Plugin Creator.
 
-Le script refuse d'avancer l'état si la version ne correspond pas au plan ou si le release ID est absent. Cette étape est une attestation opérateur : le release ID fourni est conservé, mais `release_verified` reste toujours `false`, car le workflow ne peut pas interroger Plugin Creator. Les deux plugins sont confirmés indépendamment. Un échec ou une confirmation incomplète laisse l'empreinte et la version précédentes intactes, ce qui permet de relancer le processus.
+Le script refuse d'avancer l'état si la version ne correspond pas au plan, si le SHA source fourni ne correspond plus à la source courante ou si le release ID est absent. Cette étape est une attestation opérateur : le release ID fourni est conservé, mais `release_verified` reste toujours `false`, car le workflow ne peut pas interroger Plugin Creator. Les deux plugins sont confirmés indépendamment. Un échec ou une confirmation incomplète laisse l'empreinte et la version précédentes intactes, ce qui permet de relancer le processus.
 
 ## Idempotence et concurrence
 
