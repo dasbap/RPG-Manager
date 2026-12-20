@@ -51,7 +51,9 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 
 ## Outils exposés
 
-| Outil | Fonction |\n| `get_plugin_version` | Retourne la version SemVer active du serveur MCP local |
+| Outil | Fonction |
+| --- | --- |
+| `get_plugin_version` | Diagnostique les versions du plugin, du serveur MCP et de ses dépendances déclarées |
 | --- | --- |
 | `get_local_repository_overview` | Vue d'ensemble du dépôt et branche active |
 | `list_local_files` | Liste les fichiers du dépôt |
