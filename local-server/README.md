@@ -82,7 +82,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les commandes shell arbitraires ne sont pas exposées.
 - `deploy_cloudflare_local` est une action dédiée : elle n'accepte aucun argument de commande ou chemin fourni par l'appelant, exige `confirm: true`, la branche `main` et un dépôt propre. Elle charge uniquement les variables Cloudflare depuis les fichiers `.env` autorisés, sans jamais retourner leur contenu.
 - `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
-- Les commandes sont lancées sans shell avec des arguments séparés ; seul le shim npm Windows utilise un shell avec des arguments fixes issus de la liste blanche, jamais du texte utilisateur.
+- Les commandes sont lancées sans shell avec des arguments séparés. Sous Windows, les scripts npm passent par `cmd.exe` et `npm.cmd` ; seuls les arguments validés par le runner sont transmis, et les métacaractères de commande sont refusés.
 - Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
 - Le mode PowerShell est une syntaxe de commandes limitée, pas un interpréteur PowerShell général.
 - Les scripts de test approuvés exécutent le code de test du dépôt : ne les lancer que sur un checkout dont le contenu est digne de confiance.
