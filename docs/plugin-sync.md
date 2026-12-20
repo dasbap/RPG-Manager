@@ -15,15 +15,20 @@ Les deux empreintes sont comparées indépendamment à `.github/plugin-sync-stat
 
 Un push sur `main` ne modifie jamais l'état confirmé. Si des changements sont détectés, le workflow publie un rapport et signale les plugins qui nécessitent une synchronisation Marketplace.
 
-Après avoir effectué la synchronisation dans ChatGPT (`Administration > Plugins > Marketplaces > Synchroniser maintenant`), lancer le workflow manuellement depuis `main` avec l'entrée `confirm_sync` activée. Cette confirmation est une attestation explicite de l'opérateur : le workflow enregistre alors les empreintes des deux sources et la date de confirmation. Le commit automatique de l'état est ignoré par le déclencheur `push` pour éviter une exécution récursive.
+Après avoir synchronisé un plugin dans ChatGPT (`Administration > Plugins > Marketplaces > Synchroniser maintenant`), lancer le workflow manuellement depuis `main` et activer uniquement l'entrée correspondant au plugin réellement synchronisé :
 
-Le workflow refuse d'enregistrer l'état confirmé depuis une exécution lancée sur une branche autre que `main`.
+- `confirm_rpg_manager_local` pour RPG Manager Local.
+- `confirm_rpg_manager` pour RPG Manager.
+
+Les deux confirmations sont indépendantes. Confirmer un plugin ne marque jamais l'autre comme synchronisé. L'état conserve une empreinte et une date de confirmation par plugin. Le commit automatique de l'état est ignoré par le déclencheur `push` pour éviter une exécution récursive.
+
+Le workflow refuse d'enregistrer un état confirmé depuis une exécution lancée sur une branche autre que `main`.
 
 ## Limite de publication
 
 Ce workflow ne publie pas les plugins, n'incrémente pas leurs versions Marketplace et ne vérifie pas automatiquement une release. Aucune API ou CLI officielle de publication Plugin Creator n'est configurée pour GitHub Actions dans ce projet.
 
-La détection et la confirmation de synchronisation sont donc séparées : l'état ne progresse qu'après une confirmation manuelle explicite, jamais simplement parce que le workflow a été exécuté.
+La détection et la confirmation de synchronisation sont donc séparées : l'état ne progresse que pour les plugins explicitement confirmés par l'opérateur, jamais simplement parce que le workflow a été exécuté.
 
 ## Tests
 
