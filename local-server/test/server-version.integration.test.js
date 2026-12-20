@@ -35,7 +35,7 @@ test("exposes the MCP server version separately from the unavailable Marketplace
     assert.equal(diagnostic.loaded_version, null);
     assert.equal(diagnostic.status, "unavailable");
     assert.equal(diagnostic.source, "gpt_runtime");
-    assert.match(diagnostic.reason, /ne transmet pas la version du package Marketplace/);
+    assert.match(diagnostic.reason, /n'expose pas la version du package Marketplace/);
   } finally {
     await client.close();
   }
