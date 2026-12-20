@@ -58,7 +58,8 @@ jobs:
             "https://api.github.com/repos/dasbap/jeux_RPG/branches/$encoded_branch" | jq -er '.commit.sha')"
           code_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-code)"
           guard_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-version-guard)"
-          rpg_manager_fingerprint="$(printf '%s\n%s\n%s\n' "$game_sha" "$code_skill_sha" "$guard_skill_sha" | sha256sum | cut -d ' ' -f1)"
+          plugin_manifest_sha="$(git rev-parse HEAD:plugin.json)"
+          rpg_manager_fingerprint="$(printf '%s\n%s\n%s\n%s\n' "$game_sha" "$code_skill_sha" "$guard_skill_sha" "$plugin_manifest_sha" | sha256sum | cut -d ' ' -f1)"
 
           echo "local_plugin_source_fingerprint=$local_fingerprint" >> "$GITHUB_OUTPUT"
           echo "rpg_manager_source_fingerprint=$rpg_manager_fingerprint" >> "$GITHUB_OUTPUT"
