@@ -34,7 +34,7 @@ jobs:
           node-version: 24
 
       - name: Validate marketplace packages
-        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs scripts/plugin-sync-integration.test.mjs
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
 
       - name: Read source fingerprints
         id: fingerprints
