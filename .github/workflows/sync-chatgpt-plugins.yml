@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -26,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Test change detection
+        run: node --test scripts/plugin-sync-detect.test.mjs
 
       - name: Read application source fingerprints
         id: fingerprints
