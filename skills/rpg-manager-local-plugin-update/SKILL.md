@@ -63,16 +63,30 @@ Le manifeste faisant autorité pour la version Marketplace de RPG Manager Local 
 
 `plugins/rpg-manager-local/.codex-plugin/plugin.json`
 
-Avant de soumettre la PR :
+**La version est définie une seule fois par PR, pas par commit ni par push.** Tous les commits et pushes successifs d'une même PR conservent le même numéro de version. Ne jamais incrémenter la version simplement parce qu'un nouveau push est effectué.
 
-1. Lire la version sur `main` distant.
-2. Incrémenter la version du package selon SemVer.
-3. La nouvelle version doit être strictement supérieure à celle de `main`.
-4. Pour une évolution corrective, incrémenter le patch ; pour une évolution fonctionnelle, choisir le niveau mineur ou majeur approprié.
+Avant le premier push de la PR :
+
+1. Lire la version du manifeste sur `main` distant, qui sert de référence pour cette PR.
+2. Évaluer l'impact cumulé de tous les changements prévus dans la PR, pas uniquement le dernier commit.
+3. Choisir une seule nouvelle version SemVer adaptée à cet impact.
+4. Inscrire cette version dans le manifeste et la conserver pour tous les pushes suivants de cette PR.
 5. Vérifier que le manifeste JSON reste valide.
 6. Ne pas confondre cette version avec `local-server/package.json`, qui identifie le serveur MCP et possède son propre cycle de version.
 
-Le check GitHub `Require RPG Manager Local version bump` doit réussir. Si des sources du plugin changent sans augmentation de version, la PR doit rester bloquée et ne doit pas être fusionnée.
+### Choisir le niveau SemVer
+
+Pour une version stable `MAJOR.MINOR.PATCH` :
+
+- **PATCH** (`x.y.Z`) : corrections de bugs, correctifs de sécurité, ajustements internes ou documentation/skills sans changement fonctionnel incompatible.
+- **MINOR** (`x.Y.0`) : nouvelles fonctionnalités ou capacités rétrocompatibles, nouveau skill, nouvel outil ou extension du comportement existant.
+- **MAJOR** (`X.0.0`) : rupture de compatibilité, suppression ou changement incompatible d'un outil, d'un contrat, d'une configuration ou d'un comportement public.
+
+En cas de plusieurs types de changements dans la même PR, retenir le niveau le plus élevé requis. Ne pas incrémenter plusieurs fois pour plusieurs changements regroupés dans la même PR.
+
+Si la PR est divisée en plusieurs PR indépendantes, chacune possède sa propre décision de version par rapport à sa branche cible.
+
+Le check GitHub `Require RPG Manager Local version bump` compare la version finale de la PR à celle de sa branche cible. Il doit rester réussi pendant les pushes successifs tant que la version de la PR reste strictement supérieure à la version de base. Il ne demande pas une nouvelle augmentation à chaque push. Si des sources du plugin changent sans augmentation par rapport à la base de la PR, celle-ci doit rester bloquée et ne doit pas être fusionnée.
 
 Ne pas augmenter artificiellement la version pour un changement qui ne modifie pas le package.
 
@@ -82,7 +96,7 @@ Avant la PR, vérifier les éléments suivants :
 
 - Tous les skills canoniques déclarés sont copiés vers le package.
 - Les fichiers du package correspondent aux sources attendues.
-- Le manifeste contient la nouvelle version.
+- Le manifeste contient la version choisie une seule fois pour cette PR ; les nouveaux commits ne provoquent aucune augmentation supplémentaire.
 - Le synchroniseur conserve cette version déjà augmentée ; il ne doit pas la ré-incrémenter une seconde fois après la fusion.
 - Les tests du synchroniseur et du contrôle SemVer passent.
 - Les tests et le typecheck du serveur MCP passent si le serveur a été modifié.
