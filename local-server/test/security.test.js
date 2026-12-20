@@ -65,3 +65,18 @@ test("rejects shell operators and control characters in sandbox arguments", () =
   assert.equal(isSafeCommandArgument("line\nnext"), false);
   assert.equal(isSafeCommandArgument("`whoami`"), false);
 });
+
+test("allows only the three safe Git synchronization forms", () => {
+  assert.equal(validateSafeCommand("git", ["fetch", "origin"]), "git");
+  assert.equal(validateSafeCommand("git", ["switch", "main"]), "git");
+  assert.equal(validateSafeCommand("git", ["pull", "--ff-only", "origin", "main"]), "git");
+});
+
+test("rejects destructive and arbitrary Git operations", () => {
+  assert.throws(() => validateSafeCommand("git", ["reset", "--hard"]));
+  assert.throws(() => validateSafeCommand("git", ["clean", "-fd"]));
+  assert.throws(() => validateSafeCommand("git", ["push", "origin", "main"]));
+  assert.throws(() => validateSafeCommand("git", ["pull", "origin", "main"]));
+  assert.throws(() => validateSafeCommand("git", ["fetch", "attacker"]));
+  assert.throws(() => validateSafeCommand("git", ["switch", "--detach"]));
+});
