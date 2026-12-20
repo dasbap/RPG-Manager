@@ -1,0 +1,130 @@
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+
+export const PLUGINS = {
+  rpg_manager_local: {
+    directory: "plugins/rpg-manager-local",
+    manifest: "plugins/rpg-manager-local/.codex-plugin/plugin.json",
+    skills: [
+      ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"]
+    ]
+  },
+  rpg_manager: {
+    directory: "plugins/rpg-manager",
+    manifest: "plugins/rpg-manager/.codex-plugin/plugin.json",
+    skills: [
+      ["skills/rpg-manager-code", "plugins/rpg-manager/skills/rpg-manager-code"],
+      ["skills/rpg-manager-version-guard", "plugins/rpg-manager/skills/rpg-manager-version-guard"]
+    ]
+  }
+};
+
+export function detectChanges(previous, current) {
+  return Object.entries(current)
+    .filter(([name, fingerprint]) => previous[name] !== fingerprint)
+    .map(([name]) => name);
+}
+
+export function incrementPatch(version) {
+  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
+  if (!match) throw new Error(`Invalid SemVer version: ${version}`);
+  const patch = Number(match[3]);
+  if (!Number.isSafeInteger(patch) || patch === Number.MAX_SAFE_INTEGER) {
+    throw new Error(`Patch version cannot be incremented safely: ${version}`);
+  }
+  return `${match[1]}.${match[2]}.${patch + 1}`;
+}
+
+export function createSyncResult(previousState, current, versions, syncedAt = new Date().toISOString()) {
+  const previous = previousState.last_synced_sources ?? {};
+  const changed = detectChanges(previous, current);
+  const nextSources = { ...previous };
+  const nextVersions = { ...(previousState.last_synced_versions ?? versions) };
+  const updates = [];
+
+  for (const name of changed) {
+    const currentVersion = versions[name];
+    const nextVersion = incrementPatch(currentVersion);
+    nextSources[name] = current[name];
+    nextVersions[name] = nextVersion;
+    updates.push({
+      app: name,
+      plugin: name === "rpg_manager_local" ? "RPG Manager Local" : "RPG Manager",
+      source_fingerprint: current[name],
+      previous_version: currentVersion,
+      next_version: nextVersion
+    });
+  }
+
+  return {
+    changed,
+    updates,
+    state: {
+      schema_version: 4,
+      last_synced_sources: nextSources,
+      last_synced_versions: nextVersions,
+      last_synced_at: changed.length ? syncedAt : (previousState.last_synced_at ?? {})
+    },
+    report: {
+      status: changed.length ? "marketplace_packages_updated" : "marketplace_packages_current",
+      changed,
+      updates,
+      synced_at: syncedAt,
+      collector_publication: "pending_marketplace_collector"
+    }
+  };
+}
+
+async function syncSkills(root, pluginName) {
+  for (const [source, destination] of PLUGINS[pluginName].skills) {
+    const sourcePath = path.join(root, source);
+    const destinationPath = path.join(root, destination);
+    await rm(destinationPath, { recursive: true, force: true });
+    await mkdir(path.dirname(destinationPath), { recursive: true });
+    await cp(sourcePath, destinationPath, { recursive: true, errorOnExist: true });
+  }
+}
+
+async function main() {
+  const root = process.cwd();
+  const statePath = path.join(root, ".github/plugin-sync-state.json");
+  const previousState = JSON.parse(await readFile(statePath, "utf8"));
+  const current = {
+    rpg_manager_local: process.env.LOCAL_PLUGIN_SOURCE_FINGERPRINT,
+    rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
+  };
+
+  for (const [name, fingerprint] of Object.entries(current)) {
+    if (!fingerprint || !/^[a-f0-9]{40,64}$/i.test(fingerprint)) {
+      throw new Error(`Missing or invalid source fingerprint for ${name}`);
+    }
+  }
+
+  const versions = {};
+  for (const [name, config] of Object.entries(PLUGINS)) {
+    const manifest = JSON.parse(await readFile(path.join(root, config.manifest), "utf8"));
+    if (manifest.name !== name) throw new Error(`Plugin identity mismatch for ${name}`);
+    versions[name] = manifest.version;
+    await syncSkills(root, name);
+  }
+
+  const result = createSyncResult(previousState, current, versions);
+  for (const update of result.updates) {
+    const config = PLUGINS[update.app];
+    const manifestPath = path.join(root, config.manifest);
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.version = update.next_version;
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  }
+
+  await writeFile(statePath, `${JSON.stringify(result.state, null, 2)}\n`);
+  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\n`);
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch(error => {
+    process.stderr.write(`${error.message}\n`);
+    process.exitCode = 1;
+  });
+}
