@@ -49,11 +49,9 @@ Utiliser l'intégration GitHub connectée pour inspecter les dépôts, branches,
 
 Ne pas supposer qu'un serveur MCP personnalisé, un accès au poste local ou un accès direct à la base de données existe. Vérifier les outils et connexions réellement disponibles avant de les utiliser.
 
-## Procédure du tunnel RPG Manager Local
-Pour installer, configurer, diagnostiquer, démarrer, arrêter ou reconnecter le tunnel MCP local sous Windows, appliquer la skill dédiée :
-`skills/rpg-manager-local-tunnel/SKILL.md`.
+## Outils locaux
 
-Cette procédure décrit l'environnement local de référence, le profil `rpg-manager-local`, la variable secrète `CONTROL_PLANE_API_KEY`, le diagnostic du port 8080 et la vérification fonctionnelle via `get_local_repository_overview`. Ne jamais copier de secrets dans les fichiers du dépôt.
+Pour les opérations liées au tunnel MCP local, utiliser le plugin RPG Manager Local.
 
 ## Format de travail et de compte rendu
 Commencer chaque mission substantielle par `Mode : CODE`, puis résumer la cible et le périmètre.
