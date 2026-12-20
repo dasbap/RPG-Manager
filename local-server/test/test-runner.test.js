@@ -160,3 +160,13 @@ test("rejects test names containing control characters", async () => {
     testName: "unsafe\nname"
   }), /Nom de test invalide/);
 });
+
+
+test("escapes all regular-expression metacharacters in literal test names", async () => {
+  assert.deepEqual(await buildLocalTestArguments({
+    root: tmpdir(),
+    target: "local-server",
+    suite: "test",
+    testName: "literal .*+?^$(){}|[]\\"
+  }), ["--test-name-pattern=literal \\.\\*\\+\\?\\^\\$\\(\\)\\{\\}\\|\\[\\]\\\\"]);
+});
