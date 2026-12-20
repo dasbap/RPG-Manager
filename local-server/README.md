@@ -51,7 +51,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 
 ## Outils exposés
 
-| Outil | Fonction |
+| Outil | Fonction |\n| `get_plugin_version` | Retourne la version SemVer active du serveur MCP local |
 | --- | --- |
 | `get_local_repository_overview` | Vue d'ensemble du dépôt et branche active |
 | `list_local_files` | Liste les fichiers du dépôt |
@@ -157,3 +157,10 @@ Exemples d'appels MCP :
 ```
 
 Les commandes de lecture et de recherche restent confinées à la racine du dépôt, refusent les liens symboliques et les chemins sensibles. Git reste limité à `status`, `diff` et `log`. Les scripts npm sont limités aux scripts approuvés dans `server/` et `local-server/`. Les arguments contenant des opérateurs shell ou des caractères de contrôle sont refusés.
+
+
+## Versionnement
+
+Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le manifeste racine `plugin.json` conserve sa propre version de distribution et doit être aligné lors d'une publication.
+
+Le projet suit Semantic Versioning 2.0.0 : MAJOR pour les ruptures, MINOR pour les ajouts compatibles et PATCH pour les corrections compatibles. Consulter `../CHANGELOG.md` avant chaque publication.
