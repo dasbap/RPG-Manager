@@ -17,6 +17,10 @@ on:
         description: "Version publiée de RPG Manager Local (version planifiée)"
         required: false
         type: string
+      confirmed_source_sha_rpg_manager_local:
+        description: "SHA source exact du plan de release RPG Manager Local"
+        required: false
+        type: string
       confirmed_release_id_rpg_manager_local:
         description: "Release ID retourné par Plugin Creator pour RPG Manager Local"
         required: false
@@ -28,6 +32,10 @@ on:
         type: boolean
       confirmed_version_rpg_manager:
         description: "Version publiée de RPG Manager (version planifiée)"
+        required: false
+        type: string
+      confirmed_source_sha_rpg_manager:
+        description: "SHA source exact du plan de release RPG Manager"
         required: false
         type: string
       confirmed_release_id_rpg_manager:
@@ -83,9 +91,11 @@ jobs:
           RPG_MANAGER_SOURCE_SHA: ${{ steps.fingerprints.outputs.rpg_manager_source_sha }}
           CONFIRM_RPG_MANAGER_LOCAL: ${{ inputs.confirm_rpg_manager_local && github.ref == 'refs/heads/main' }}
           CONFIRMED_VERSION_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_version_rpg_manager_local }}
+          CONFIRMED_SOURCE_SHA_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_source_sha_rpg_manager_local }}
           CONFIRMED_RELEASE_ID_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_release_id_rpg_manager_local }}
           CONFIRM_RPG_MANAGER: ${{ inputs.confirm_rpg_manager && github.ref == 'refs/heads/main' }}
           CONFIRMED_VERSION_RPG_MANAGER: ${{ inputs.confirmed_version_rpg_manager }}
+          CONFIRMED_SOURCE_SHA_RPG_MANAGER: ${{ inputs.confirmed_source_sha_rpg_manager }}
           CONFIRMED_RELEASE_ID_RPG_MANAGER: ${{ inputs.confirmed_release_id_rpg_manager }}
         run: node scripts/plugin-sync-detect.mjs
 
