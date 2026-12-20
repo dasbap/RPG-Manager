@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test",
-    "typecheck": "node --check src/index.js && node --check src/local-test-runner.js && node --check src/plugin-version.js && node --check src/cloudflare-env.js && node --check src/cloudflare-deploy.js && node --check src/security.js && node --check src/command-executor.js && node --check src/workflow-monitor.js && node --check src/sandbox-task-manager.js && node --check src/sandbox-task-runner.js"
+    "typecheck": "node --check src/index.js && node --check src/local-test-runner.js && node --check src/plugin-version.js && node --check src/cloudflare-env.js && node --check src/cloudflare-deploy.js && node --check src/security.js && node --check src/command-executor.js && node --check src/workflow-monitor.js && node --check src/sandbox-task-manager.js && node --check src/sandbox-task-runner.js && node --check src/controller-manager.js && node --check src/visual-access.js && node --check src/repository-tools.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.3",

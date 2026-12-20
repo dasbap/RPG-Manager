@@ -180,3 +180,51 @@ Exemples :
 ```
 
 `test_name` est traité comme une chaîne littérale, pas comme une expression régulière. Le ciblage n'est pas disponible pour `typecheck` ni pour la suite `server`. Les chemins sont limités aux fichiers `.test.js` sous `local-server/test/`; les chemins traversants, fichiers absents et liens symboliques sont refusés. Sans ces paramètres, la suite complète est exécutée comme auparavant.
+
+
+## Contrôleur graphique Windows
+
+Le serveur peut démarrer et suivre le contrôleur Tkinter du dépôt de jeu, sans le rattacher à la durée de vie de la session MCP.
+
+- Définir `RPG_GAME_ROOT` vers la racine du dépôt `dasbap/jeux_RPG`.
+- Définir éventuellement `RPG_MANAGER_PYTHON` vers l'exécutable Python de l'environnement du jeu. Par défaut, `pythonw.exe` est utilisé pour ne pas ouvrir une console supplémentaire.
+- `start_controller` démarre `python -m jeuxRPG.multiplayer.controller` avec le dossier de projet demandé (par défaut `projects/authored`).
+- `get_controller_status` retourne le PID, le projet, l'état et les dernières sorties.
+- `stop_controller` demande l'arrêt du processus géré. Il ne cible jamais un PID qui ne correspond pas au module du contrôleur.
+- Le processus et son état restent indépendants des timeouts et reconnexions MCP.
+
+### Accès visuel avec consentement
+
+Une capture est toujours désactivée par défaut. Le parcours obligatoire est :
+
+1. `request_controller_window_access` crée une demande temporaire.
+2. L'utilisateur doit répondre explicitement avec la phrase exacte fournie par la demande.
+3. `authorize_controller_window_access` valide cette confirmation et crée une autorisation à usage unique valable 60 secondes.
+4. `capture_controller_window` consomme l'autorisation avant de capturer uniquement la fenêtre principale du processus contrôleur.
+
+Les demandes non approuvées expirent après 2 minutes. Une autorisation ne peut servir qu'à une capture et ne se renouvelle pas automatiquement. La capture est renvoyée comme image dans la réponse MCP, sans créer de fichier utilisateur persistant. La fenêtre minimisée ou indisponible ne peut pas être capturée. Aucun clic, saisie clavier ou autre contrôle graphique n'est exposé par ces outils ; ces interactions nécessiteraient une permission et une implémentation distinctes.
+
+Les outils ne lisent pas les comptes joueurs ni les événements du serveur de jeu : le Controller est une application graphique d'édition Tkinter, distincte du serveur multijoueur.
+
+
+
+
+## Gestion des deux dépôts locaux
+
+Le serveur expose un espace de travail sélectionnable pour chacun des dépôts :
+
+- `rpg-manager` : racine configurée par `RPG_MANAGER_ROOT`, ou racine du dépôt parent par défaut.
+- `jeux-rpg` : racine configurée par `JEUX_RPG_ROOT`, ou dossier frère `../jeuxRPG` par défaut.
+
+Sous Windows, avec l'arborescence habituelle, le second chemin correspond à
+`C:\\save\\perso\\projet\\jeuxRPG`. Le serveur vérifie que chaque chemin est bien la racine d'un dépôt Git avant toute opération.
+
+Les outils `get_workspace_*`, `list_workspace_files`, `read_workspace_file`,
+`search_workspace_code`, `write_workspace_file`, `create_workspace_branch`,
+`commit_workspace_changes`, `push_workspace_branch` et `run_workspace_tests`
+acceptent le paramètre `repository` (`rpg-manager` ou `jeux-rpg`).
+
+Les écritures, commits et push sont limités aux branches de travail. Le push vérifie
+que l'URL Git `origin` correspond au dépôt sélectionné. Les tests du plugin utilisent
+`npm run test` ou `npm run typecheck` dans `local-server/`; les tests du jeu utilisent
+`python -m pytest -q` depuis la racine de `jeuxRPG`.
