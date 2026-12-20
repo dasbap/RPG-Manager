@@ -378,15 +378,14 @@ server.registerTool("request_controller_window_access", {
 });
 
 server.registerTool("authorize_controller_window_access", {
-  description: "Autorise une seule capture de la fenêtre du contrôleur après confirmation explicite exacte de l'utilisateur. L'autorisation expire après 60 secondes.",
+  description: "Demande une confirmation interactive à l'utilisateur via l'interface du client MCP. Sans prise en charge de cette confirmation, l'accès visuel est refusé. L'autorisation expire après 60 secondes et ne permet qu'une capture.",
   inputSchema: {
-    request_id: z.string().uuid(),
-    confirmation: z.string().min(1).max(200)
+    request_id: z.string().uuid()
   }
-}, async ({ request_id, confirmation }) => textResult(await authorizeVisualAccess({
+}, async ({ request_id }) => textResult(await authorizeVisualAccess({
   root,
   requestId: request_id,
-  confirmation
+  elicit: (params) => server.server.elicitInput(params)
 })));
 
 server.registerTool("capture_controller_window", {
