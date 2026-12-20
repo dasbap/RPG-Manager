@@ -1,12 +1,12 @@
 {
   "schema_version": 4,
   "last_synced_sources": {
-    "rpg_manager_local": "16897a5cb6030dad21ccbf9d6870c9b9e5a40e38884a975dcae67f6ff08e91c3",
+    "rpg_manager_local": "aae6da376c6e470b66a02e95f9fe52be16ca16e0260d1a94d227a88a1c570d6c",
     "rpg_manager": "a666ad4aafdcc834bc60b126c5fc67bdb0dccd09f3ec4669886bcbee46e9fc52"
   },
   "last_synced_versions": {
-    "rpg_manager_local": "1.0.6",
+    "rpg_manager_local": "1.1.0",
     "rpg_manager": "1.0.1"
   },
-  "last_synced_at": "2026-12-20T14:31:54.919Z"
+  "last_synced_at": "2026-12-20T15:06:29.663Z"
 }
