@@ -7,11 +7,11 @@
     {
       "app": "rpg_manager_local",
       "plugin": "RPG Manager Local",
-      "source_fingerprint": "ac6aa5a7db57739df79982729e367f86f7a6b5a7a891f4a93e4ce5fffc76cd1a",
-      "previous_version": "1.0.4",
-      "next_version": "1.0.5"
+      "source_fingerprint": "16897a5cb6030dad21ccbf9d6870c9b9e5a40e38884a975dcae67f6ff08e91c3",
+      "previous_version": "1.0.5",
+      "next_version": "1.0.6"
     }
   ],
-  "synced_at": "2026-12-20T13:48:03.440Z",
+  "synced_at": "2026-12-20T14:31:54.919Z",
   "collector_publication": "pending_marketplace_collector"
 }

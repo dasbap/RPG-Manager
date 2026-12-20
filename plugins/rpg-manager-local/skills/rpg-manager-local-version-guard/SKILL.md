@@ -1,6 +1,6 @@
 ---
 name: rpg-manager-local-version-guard
-description: Use at the beginning of every RPG Manager Local task to check whether ChatGPT exposes the installed Marketplace package version. Never infer it from repository files or MCP server metadata.
+description: Use at the beginning of every RPG Manager Local task to verify the installed Marketplace version against the repository package and ask before synchronizing an available update.
 ---
 
 # RPG Manager Local — contrôle de version
@@ -9,31 +9,36 @@ description: Use at the beginning of every RPG Manager Local task to check wheth
 
 Exécuter ce contrôle au début de toute nouvelle tâche utilisant RPG Manager Local, avant les opérations qui dépendent du dépôt ou des outils MCP.
 
+Effectuer une vérification distante au maximum une fois par période de 24 heures par conversation. Réutiliser uniquement un résultat récent et horodaté visible dans le contexte. Sans résultat fiable, vérifier à nouveau.
+
+Une erreur réseau, un dépôt inaccessible ou une donnée de version absente signifie « statut inconnu », jamais « à jour ».
+
 ## Sources de vérité
 
-- Version effectivement chargée par ChatGPT : uniquement le résultat de l'outil MCP get_version, si son runtime fournit explicitement cette métadonnée.
-- Version du package publié : plugins/rpg-manager-local/.codex-plugin/plugin.json dans dasbap/RPG-Manager. Cette valeur décrit le package du dépôt, pas la version installée dans la conversation.
-- Version du serveur MCP : métadonnée MCP serverInfo.version. Elle décrit le serveur lancé, pas la version du package Marketplace.
-- État de synchronisation : .github/plugin-sync-state.json.
+- Version du package Marketplace : `plugins/rpg-manager-local/.codex-plugin/plugin.json` dans `dasbap/RPG-Manager`.
+- Version installée : métadonnées de l'installation Marketplace ou de la release courante, uniquement si un outil connecté permet de la lire.
+- Source serveur : arbre Git `local-server/` dans `dasbap/RPG-Manager`.
+- État de synchronisation : `.github/plugin-sync-state.json`.
 
-Ne jamais assimiler ces trois versions.
+Ne pas comparer directement la version de `local-server/package.json` à la version du plugin : ce sont deux numérotations distinctes.
 
 ## Procédure
 
-1. Appeler get_version au début de la tâche.
-2. N'utiliser loaded_version que si le résultat indique explicitement status: available et source: gpt_runtime.
-3. Ne jamais déduire la version chargée depuis plugin.json, package.json, Git, les empreintes de synchronisation, serverInfo.version ou une version vue dans une autre conversation.
-4. Si get_version retourne status: unavailable, indiquer « version chargée par GPT : inconnue ». Ne pas annoncer que le plugin est à jour ou obsolète.
-5. La version du package publié et l'état de synchronisation peuvent être contrôlés séparément pour diagnostiquer le dépôt, sans les présenter comme la version installée.
-6. Si un outil Marketplace fiable devient disponible et expose explicitement la version installée, utiliser cette source et indiquer son origine.
+1. Lire la version du package dans `.codex-plugin/plugin.json`.
+2. Lire la version réellement installée via un outil Marketplace/Plugin Creator disponible. Ne pas déduire la version installée de la version présente dans Git.
+3. Vérifier si l'empreinte courante de `local-server/` et de la Skill canonique est enregistrée dans `.github/plugin-sync-state.json`.
+4. Noter la date/heure de vérification dans le contexte.
 
 ## Décision
 
-- Version chargée disponible et identique au package publié : poursuivre normalement.
-- Version chargée disponible et différente : signaler l'écart avant les opérations dépendantes du comportement du plugin.
-- Version chargée indisponible : poursuivre la tâche, mais signaler que la comparaison avec le package installé n'est pas possible.
+- Si la version installée correspond à la version du package et que l'empreinte source est synchronisée, poursuivre normalement.
+- Si le package est plus récent que la version installée, demander : « Une mise à jour de RPG Manager Local est disponible. Voulez-vous synchroniser la Marketplace maintenant ? »
+- Si l'empreinte source est plus récente que l'état synchronisé, signaler que le workflow doit d'abord actualiser le package.
+- Si la version installée ne peut pas être lue, indiquer « statut inconnu » et ne pas annoncer que le plugin est à jour.
+- Si la version installée est supérieure au package, signaler l'incohérence sans rétrograder ni remplacer quoi que ce soit.
 - Ne jamais déclencher une synchronisation, publier une release, modifier une version ou remplacer un plugin sans demande explicite.
+- Après accord, guider vers Administration > Plugins > Marketplaces > Synchroniser maintenant. Ne pas prétendre avoir effectué l'action sans outil effectif.
 
 ## Poursuite du travail
 
-Après le contrôle, poursuivre la demande de développement. Signaler toute différence connue sans présenter une version locale comme la version chargée par GPT.
+Après le contrôle, poursuivre la demande de développement. Signaler toute différence avant les opérations qui dépendent du comportement potentiellement obsolète.
