@@ -1,14 +1,33 @@
 {
   "name": "rpg-manager",
+  "interface": {
+    "displayName": "RPG Manager"
+  },
   "plugins": [
     {
       "name": "rpg-manager",
-      "source": "./plugins/rpg-manager",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rpg-manager"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools",
       "description": "Assistant de développement du projet RPG Manager."
     },
     {
       "name": "rpg-manager-local",
-      "source": "./plugins/rpg-manager-local",
+      "source": {
+        "source": "local",
+        "path": "./plugins/rpg-manager-local"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools",
       "description": "Accès sécurisé au dépôt local RPG Manager via MCP."
     }
   ]
