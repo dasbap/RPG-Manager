@@ -1,0 +1,15 @@
+{
+  "name": "rpg-manager",
+  "plugins": [
+    {
+      "name": "rpg-manager",
+      "source": "./plugins/rpg-manager",
+      "description": "Assistant de développement du projet RPG Manager."
+    },
+    {
+      "name": "rpg-manager-local",
+      "source": "./plugins/rpg-manager-local",
+      "description": "Accès sécurisé au dépôt local RPG Manager via MCP."
+    }
+  ]
+}
