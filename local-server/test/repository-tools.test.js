@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, symlink, stat, rm } from "node:fs/promises";
+import { mkdtemp, mkdir, symlink, stat, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { matchesGitHubRepository, ensureWorkspaceParentDirectory, stageWorkspacePaths } from "../src/repository-tools.js";
