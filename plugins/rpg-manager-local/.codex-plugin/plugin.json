@@ -15,5 +15,5 @@
   },
   "name": "rpg-manager-local",
   "skills": "./skills/",
-  "version": "1.1.2"
+  "version": "1.1.3"
 }
