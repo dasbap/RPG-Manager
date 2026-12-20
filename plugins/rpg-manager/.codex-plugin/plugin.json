@@ -1,18 +1,19 @@
 {
   "apps": "./.app.json",
   "author": {
-    "name": "App developer"
+    "name": "Baptiste Da Silva"
   },
-  "description": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP.",
+  "description": "Assistant de développement du code source du RPG dasbap/jeux_RPG.",
   "interface": {
     "capabilities": [],
-    "category": "Other",
+    "category": "Developer Tools",
     "defaultPrompt": null,
-    "developerName": "App developer",
+    "developerName": "Baptiste Da Silva",
     "displayName": "RPG Manager",
-    "longDescription": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP.",
-    "shortDescription": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP."
+    "longDescription": "Assistant spécialisé dans le développement technique de dasbap/jeux_RPG : architecture, moteur, client/serveur, réseau P2P, persistance, bases de données, sécurité, performances, corrections, tests, CI et documentation.",
+    "shortDescription": "Développer le code source du RPG"
   },
-  "name": "dev-6b26d624ebe8819192959be36b4427bc",
+  "name": "rpg-manager",
+  "skills": "./skills/",
   "version": "1.0.1"
 }
