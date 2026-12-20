@@ -6,6 +6,7 @@ import { mkdtemp, mkdir, readFile, writeFile, symlink, stat, rm, realpath } from
 import os from "node:os";
 import path from "node:path";
 import { registerWorkspaceTools } from "../src/repository-tools.js";
+import { npmInvocation } from "../src/npm-runner.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -277,8 +278,9 @@ test("workspace test runner routes Node and pytest suites with confined working 
       suite: "typecheck"
     }));
     assert.equal(pluginResult.success, true);
-    assert.equal(calls[1].command, "npm");
-    assert.deepEqual(calls[1].args, ["run", "typecheck"]);
+    const expectedInvocation = npmInvocation(["run", "typecheck"]);
+    assert.equal(calls[1].command, expectedInvocation.command);
+    assert.deepEqual(calls[1].args, expectedInvocation.args);
     assert.equal(calls[1].options.cwd, await realpath(path.join(f.pluginRoot, "local-server")));
   } finally {
     await f.cleanup();
