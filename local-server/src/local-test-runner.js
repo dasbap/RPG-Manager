@@ -1,4 +1,4 @@
-import { lstat, realpath, stat } from "node:fs/promises";
+import { lstat, realpath } from "node:fs/promises";
 import path from "node:path";
 import { isSafeRelativePath, isWithinRoot } from "./security.js";
 
@@ -24,25 +24,34 @@ export async function buildLocalTestArguments({ root, target, suite, testFile, t
       throw new Error("Le fichier doit être un fichier .test.js situé dans local-server/test/.");
     }
 
-    const testRoot = await realpath(path.join(root, "local-server"));
-    const candidate = path.resolve(testRoot, testFile);
-    if (!isWithinRoot(testRoot, candidate)) {
-      throw new Error("Le fichier de test sort du dossier local-server.");
+    const localServerRoot = await realpath(path.join(root, "local-server"));
+    const testDirectory = path.join(localServerRoot, "test");
+    const testDirectoryInfo = await lstat(testDirectory).catch(() => null);
+    if (!testDirectoryInfo?.isDirectory() || testDirectoryInfo.isSymbolicLink()) {
+      throw new Error("Le dossier local-server/test doit être un dossier réel.");
     }
 
-    let info;
-    try {
-      info = await lstat(candidate);
-    } catch {
-      throw new Error("Le fichier de test est introuvable.");
-    }
-    if (info.isSymbolicLink()) {
-      throw new Error("Les fichiers de test symboliques sont refusés.");
+    const testRoot = await realpath(testDirectory);
+    const relativeFile = testFile.slice("test/".length);
+    const segments = relativeFile.split("/");
+    let candidate = testRoot;
+
+    for (let index = 0; index < segments.length; index += 1) {
+      candidate = path.join(candidate, segments[index]);
+      const info = await lstat(candidate).catch(() => null);
+      if (!info) throw new Error("Le fichier de test est introuvable.");
+      if (info.isSymbolicLink()) throw new Error("Les chemins de test symboliques sont refusés.");
+      if (index < segments.length - 1 && !info.isDirectory()) {
+        throw new Error("Le chemin indiqué n'est pas un dossier de test autorisé.");
+      }
+      if (index === segments.length - 1 && !info.isFile()) {
+        throw new Error("Le chemin indiqué n'est pas un fichier de test autorisé.");
+      }
     }
 
     const actualPath = await realpath(candidate);
-    if (!isWithinRoot(testRoot, actualPath) || !(await stat(actualPath)).isFile()) {
-      throw new Error("Le chemin indiqué n'est pas un fichier de test autorisé.");
+    if (!isWithinRoot(testRoot, actualPath)) {
+      throw new Error("Le fichier de test sort du dossier local-server/test.");
     }
     args.push(testFile);
   }
