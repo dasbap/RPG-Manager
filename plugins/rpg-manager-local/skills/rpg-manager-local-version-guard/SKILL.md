@@ -17,12 +17,12 @@ Une erreur réseau, un dépôt inaccessible ou une donnée de version absente si
 
 - Application RPG Manager Local : dépôt GitHub `dasbap/RPG-Manager`, branche `main`, composants du serveur local dans `local-server/`.
 - Plugin Marketplace RPG Manager Local : plugin App-backed lié à l'application `asdk_app_6b26e6c83c648191b8e31f16dcb999de`.
-- Version Marketplace : lire la version exposée par les métadonnées du plugin ou par le manifeste de la release courante. Ne pas confondre version du serveur, version Git et version du package Marketplace.
+- Version Marketplace : lire la version exposée par les métadonnées de l'installation ou de la release courante si un outil fiable la rend accessible. Ne pas confondre version du serveur, version Git et version du package Marketplace.
 
 ## Procédure
 
 1. Lire `local-server/package.json` et, si pertinent, `local-server/src/plugin-version.js` dans `dasbap/RPG-Manager`.
-2. Obtenir la version de la release Marketplace via Plugin Creator si disponible.
+2. Obtenir la version de la release Marketplace via un outil connecté si disponible.
 3. Vérifier l'état de synchronisation Marketplace lorsqu'une source fiable l'expose. Une date de commit Git seule ne prouve pas qu'une synchronisation a eu lieu.
 4. Comparer les versions et noter la date/heure de vérification dans le contexte.
 
