@@ -7,35 +7,26 @@ export function isSemanticVersion(version) {
   return typeof version === "string" && semanticVersionPattern.test(version);
 }
 
-async function readJson(filePath, label) {
+export async function readServerVersion(packageDirectory) {
+  let packageData;
   try {
-    return JSON.parse(await readFile(filePath, "utf8"));
+    packageData = JSON.parse(await readFile(path.join(packageDirectory, "../package.json"), "utf8"));
   } catch (error) {
-    throw new Error(`Impossible de lire ${label} : ${error.message}`);
+    throw new Error("Impossible de lire package.json : " + error.message);
   }
-}
-
-export async function readPluginVersion(packageDirectory) {
-  const packageData = await readJson(path.join(packageDirectory, "../package.json"), "package.json");
-  const manifestData = await readJson(path.join(packageDirectory, "../../plugin.json"), "plugin.json");
-  const issues = [];
 
   if (!isSemanticVersion(packageData.version)) {
-    issues.push("La version du serveur dans package.json n'est pas une version SemVer 2.0.0 valide.");
-  }
-  if (!isSemanticVersion(manifestData.version)) {
-    issues.push("La version du plugin dans plugin.json n'est pas une version SemVer 2.0.0 valide.");
-  }
-  if (isSemanticVersion(packageData.version) && isSemanticVersion(manifestData.version) && packageData.version !== manifestData.version) {
-    issues.push("Les versions du serveur et du manifeste plugin.json sont incohérentes.");
+    throw new Error("La version du serveur MCP dans package.json n'est pas une version SemVer 2.0.0 valide.");
   }
 
+  return { name: packageData.name, version: packageData.version };
+}
+
+export function getLoadedPluginVersion() {
   return {
-    version: packageData.version,
-    plugin: { name: manifestData.name, version: manifestData.version },
-    server: { name: packageData.name, version: packageData.version },
-    declaredDependencies: Object.entries(packageData.dependencies ?? {}).map(([name, version]) => ({ name, version })),
-    consistent: issues.length === 0,
-    issues
+    loaded_version: null,
+    status: "unavailable",
+    source: "gpt_runtime",
+    reason: "Aucun champ documenté des appels MCP n'expose la version du package Marketplace chargé par ChatGPT. serverInfo.version identifie le serveur MCP, pas le package du plugin."
   };
 }

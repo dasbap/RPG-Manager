@@ -9,7 +9,7 @@ const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(testDirectory, "../..");
 const serverEntry = path.resolve(testDirectory, "../src/index.js");
 
-test("starts the MCP server and exposes consistent plugin version diagnostics", async () => {
+test("exposes the MCP server version separately from the unavailable Marketplace package version", async () => {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [serverEntry],
@@ -25,17 +25,17 @@ test("starts the MCP server and exposes consistent plugin version diagnostics", 
     assert.equal(serverVersion?.version, "0.1.1");
 
     const { tools } = await client.listTools();
-    assert.ok(tools.some((tool) => tool.name === "get_plugin_version"));
+    assert.ok(tools.some((tool) => tool.name === "get_version"));
+    assert.ok(!tools.some((tool) => tool.name === "get_plugin_version"));
 
-    const result = await client.callTool({ name: "get_plugin_version", arguments: {} });
+    const result = await client.callTool({ name: "get_version", arguments: {} });
     assert.equal(result.isError, undefined);
 
     const diagnostic = JSON.parse(result.content[0].text);
-    assert.equal(diagnostic.plugin.version, "0.1.1");
-    assert.equal(diagnostic.server.version, "0.1.1");
-    assert.equal(diagnostic.consistent, true);
-    assert.deepEqual(diagnostic.issues, []);
-    assert.equal(diagnostic.versioning, "SemVer 2.0.0");
+    assert.equal(diagnostic.loaded_version, null);
+    assert.equal(diagnostic.status, "unavailable");
+    assert.equal(diagnostic.source, "gpt_runtime");
+    assert.match(diagnostic.reason, /n'expose la version du package Marketplace/);
   } finally {
     await client.close();
   }

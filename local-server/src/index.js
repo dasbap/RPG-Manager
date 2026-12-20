@@ -11,7 +11,7 @@ import { isProtectedBranch, isSafeRelativePath, isWithinRoot, isSafeCommandArgum
 import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
-import { readPluginVersion } from "./plugin-version.js";
+import { getLoadedPluginVersion, readServerVersion } from "./plugin-version.js";
 import { buildLocalTestArguments } from "./local-test-runner.js";
 
 const execFileAsync = promisify(execFile);
@@ -19,7 +19,7 @@ const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
 const root = await realpath(path.resolve(process.env.RPG_MANAGER_ROOT || path.join(packageDirectory, "../..")));
 const ignoredDirectories = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".wrangler"]);
 const maximumFileSize = 200 * 1024;
-const pluginVersion = await readPluginVersion(packageDirectory);
+const serverVersion = await readServerVersion(packageDirectory);
 
 function resolvePath(relativePath) {
   if (!isSafeRelativePath(relativePath)) {
@@ -96,16 +96,13 @@ function textResult(value) {
 
 const server = new McpServer({
   name: "rpg-manager-local",
-  version: pluginVersion.version
+  version: serverVersion.version
 });
 
-server.registerTool("get_plugin_version", {
-  description: "Diagnostique les versions SemVer du plugin, du serveur MCP et les versions déclarées de ses dépendances.",
+server.registerTool("get_version", {
+  description: "Retourne uniquement la version du package Marketplace effectivement exposée par le runtime GPT. Ne déduit jamais cette version des fichiers locaux ni des métadonnées du serveur MCP.",
   inputSchema: {}
-}, async () => textResult({
-  ...pluginVersion,
-  versioning: "SemVer 2.0.0"
-}));
+}, async () => textResult(getLoadedPluginVersion()));
 
 server.registerTool("get_local_repository_overview", {
   description: "Affiche le chemin racine, la branche active et l'état Git du dépôt RPG Manager local.",
