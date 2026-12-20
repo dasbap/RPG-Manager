@@ -2,33 +2,32 @@
 
 Le workflow `.github/workflows/sync-chatgpt-plugins.yml` détecte les changements après chaque push sur `main`. Il peut aussi être lancé manuellement depuis `main`.
 
-## Sources surveillées
+## Sources et versions suivies
 
-- `RPG Manager Local` : empreinte de l'arbre Git `local-server/` dans ce dépôt.
-- `RPG Manager` : empreinte du dernier commit de la branche par défaut de `dasbap/jeux_RPG`, découverte dynamiquement via l'API GitHub.
+- `rpg_manager_local` : empreinte de l'arbre Git `local-server/` dans ce dépôt ; plugin `plugin_asdk_app_6b26e6c83c648191b8e31f16dcb999de`.
+- `rpg_manager` : empreinte du dernier commit de la branche par défaut de `dasbap/jeux_RPG`, découverte dynamiquement ; plugin `plugin_asdk_app_6b26d624ebe8819192959be36b4427bc`.
 
-Le dépôt `dasbap/jeux_RPG` est public. Sa lecture ne dépend donc pas d'un accès inter-dépôts privé accordé au `GITHUB_TOKEN`.
+L'état conserve séparément l'empreinte, la version SemVer et le dernier release ID attesté pour chaque plugin. Les versions initiales connues sont RPG Manager Local `1.0.2` et RPG Manager `1.0.1`.
 
-## Détection et confirmation
+## Détection et préparation
 
-Les deux empreintes sont comparées indépendamment à `.github/plugin-sync-state.json`.
+Les sources sont comparées indépendamment à `.github/plugin-sync-state.json`. Seuls les plugins modifiés apparaissent dans le plan de release. Pour chacun, le workflow calcule le prochain patch SemVer et génère `plugin-sync-plan.json` et `plugin-sync-report.json`, publiés comme artefact GitHub Actions pendant 30 jours.
 
-Un push sur `main` ne modifie jamais l'état confirmé. Si des changements sont détectés, le workflow publie un rapport et signale les plugins qui nécessitent une synchronisation Marketplace.
+Une modification de `local-server/` ne fait pas évoluer le plan de RPG Manager ; un changement du dépôt `jeux_RPG` ne fait pas évoluer celui de RPG Manager Local. Si les deux sources changent, les deux plans sont produits.
 
-Après avoir synchronisé un plugin dans ChatGPT (`Administration > Plugins > Marketplaces > Synchroniser maintenant`), lancer le workflow manuellement depuis `main` et activer uniquement l'entrée correspondant au plugin réellement synchronisé :
+## Publication et confirmation
 
-- `confirm_rpg_manager_local` pour RPG Manager Local.
-- `confirm_rpg_manager` pour RPG Manager.
+Le connecteur Plugin Creator expose la publication depuis ChatGPT via une archive téléversée par l'hôte et un release ID courant. Aucune API/CLI officielle utilisable directement depuis GitHub Actions n'est configurée. Le workflow ne tente donc pas d'appeler un endpoint privé, ne publie pas les plugins et ne prétend pas vérifier techniquement une release.
 
-Les deux confirmations sont indépendantes. Confirmer un plugin ne marque jamais l'autre comme synchronisé. L'état conserve une empreinte et une date de confirmation par plugin. Le commit automatique de l'état est ignoré par le déclencheur `push` pour éviter une exécution récursive.
+Après publication manuelle de la version prévue dans Plugin Creator, lancer le workflow manuellement sur `main`, cocher uniquement le plugin réellement publié et fournir :
+- la version exacte calculée dans l'artefact ;
+- le release ID retourné par Plugin Creator.
 
-Le workflow refuse d'enregistrer un état confirmé depuis une exécution lancée sur une branche autre que `main`.
+Le script refuse d'avancer l'état si la version ne correspond pas au plan ou si le release ID est absent. Cette étape est une attestation opérateur : le release ID fourni est conservé, mais `release_verified` reste toujours `false`, car le workflow ne peut pas interroger Plugin Creator. Les deux plugins sont confirmés indépendamment. Un échec ou une confirmation incomplète laisse l'empreinte et la version précédentes intactes, ce qui permet de relancer le processus.
 
-## Limite de publication
+## Idempotence et concurrence
 
-Ce workflow ne publie pas les plugins, n'incrémente pas leurs versions Marketplace et ne vérifie pas automatiquement une release. Aucune API ou CLI officielle de publication Plugin Creator n'est configurée pour GitHub Actions dans ce projet.
-
-La détection et la confirmation de synchronisation sont donc séparées : l'état ne progresse que pour les plugins explicitement confirmés par l'opérateur, jamais simplement parce que le workflow a été exécuté.
+Les exécutions sont sérialisées par un groupe de concurrence GitHub Actions. Le commit d'état est ignoré par le déclencheur `push`. Une seconde exécution sans changement confirmé ne prépare aucune nouvelle version.
 
 ## Tests
 
