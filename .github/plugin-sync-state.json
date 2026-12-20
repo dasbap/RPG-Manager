@@ -1,5 +1,10 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "last_confirmed_sync": {},
+  "last_confirmed_versions": {
+    "rpg_manager_local": "1.0.2",
+    "rpg_manager": "1.0.1"
+  },
+  "last_confirmed_release_ids": {},
   "last_confirmed_at": {}
 }
