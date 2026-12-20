@@ -4,11 +4,18 @@ on:
   push:
     branches:
       - main
-  pull_request:
+    paths-ignore:
+      - .github/plugin-sync-state.json
   workflow_dispatch:
+    inputs:
+      confirm_sync:
+        description: "Confirmer que les plugins concernés ont déjà été synchronisés dans la Marketplace"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: chatgpt-plugin-sync
@@ -21,8 +28,11 @@ jobs:
       has_changes: ${{ steps.detect.outputs.has_changes }}
       changed_apps: ${{ steps.detect.outputs.changed_apps }}
       status: ${{ steps.detect.outputs.status }}
+      sync_confirmed: ${{ steps.detect.outputs.sync_confirmed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -37,24 +47,44 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           echo "local_server_sha=$(git rev-parse HEAD:local-server)" >> "$GITHUB_OUTPUT"
-          echo "rpg_manager_source_sha=$(curl --fail --silent --show-error \
+          repo_default_branch="$(curl --fail --silent --show-error \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer $GH_TOKEN" \
-            https://api.github.com/repos/dasbap/jeux_RPG/branches/master | jq -r '.commit.sha')" >> "$GITHUB_OUTPUT"
+            https://api.github.com/repos/dasbap/jeux_RPG | jq -er '.default_branch')"
+          encoded_branch="$(jq -rn --arg branch "$repo_default_branch" '$branch | @uri')"
+          rpg_manager_source_sha="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/dasbap/jeux_RPG/branches/$encoded_branch" | jq -er '.commit.sha')"
+          echo "rpg_manager_source_sha=$rpg_manager_source_sha" >> "$GITHUB_OUTPUT"
 
-      - name: Compare with last successfully synchronized state
+      - name: Compare with last operator-confirmed synchronization
         id: detect
         env:
           LOCAL_SERVER_SHA: ${{ steps.fingerprints.outputs.local_server_sha }}
           RPG_MANAGER_SOURCE_SHA: ${{ steps.fingerprints.outputs.rpg_manager_source_sha }}
+          CONFIRM_SYNC: ${{ inputs.confirm_sync && github.ref == 'refs/heads/main' }}
         run: node scripts/plugin-sync-detect.mjs
 
       - name: Publish synchronization report
         run: cat plugin-sync-report.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Explain publication blocker
-        if: steps.detect.outputs.has_changes == 'true'
+      - name: Persist operator-confirmed synchronization state
+        if: steps.detect.outputs.sync_confirmed == 'true' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/plugin-sync-state.json
+          if git diff --cached --quiet; then
+            echo "Synchronization state is already current."
+          else
+            git commit -m "chore(plugin-sync): record confirmed Marketplace synchronization"
+            git push origin HEAD:main
+          fi
+
+      - name: Explain pending synchronization
+        if: steps.detect.outputs.has_changes == 'true' && steps.detect.outputs.sync_confirmed != 'true'
         run: |
           echo "::warning::Source changes detected for: ${{ steps.detect.outputs.changed_apps }}."
-          echo "::warning::No plugin was published and no synchronized state was advanced."
-          echo "::warning::GitHub Actions has no configured, supported Plugin Creator publishing API."
+          echo "::warning::No plugin was published by this workflow. Synchronize the affected plugins in ChatGPT Administration > Plugins > Marketplaces."
+          echo "::warning::After the Marketplace synchronization, run this workflow manually on main with confirm_sync enabled."
