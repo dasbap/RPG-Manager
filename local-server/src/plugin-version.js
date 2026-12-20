@@ -27,6 +27,6 @@ export function getLoadedPluginVersion() {
     loaded_version: null,
     status: "unavailable",
     source: "gpt_runtime",
-    reason: "ChatGPT ne transmet pas la version du package Marketplace aux appels d'outils MCP. La version serverInfo.version identifie le serveur MCP, pas la version du plugin Marketplace."
+    reason: "Aucun champ documenté des appels MCP n'expose la version du package Marketplace chargé par ChatGPT. serverInfo.version identifie le serveur MCP, pas le package du plugin."
   };
 }
