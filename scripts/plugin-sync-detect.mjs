@@ -86,15 +86,7 @@ async function syncSkills(root, pluginName) {
   }
 }
 
-async function main() {
-  const root = process.cwd();
-  const statePath = path.join(root, ".github/plugin-sync-state.json");
-  const previousState = JSON.parse(await readFile(statePath, "utf8"));
-  const current = {
-    rpg_manager_local: process.env.LOCAL_PLUGIN_SOURCE_FINGERPRINT,
-    rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
-  };
-
+export async function syncPluginPackages(root, previousState, current, syncedAt = new Date().toISOString()) {
   for (const [name, fingerprint] of Object.entries(current)) {
     if (!fingerprint || !/^[a-f0-9]{40,64}$/i.test(fingerprint)) {
       throw new Error(`Missing or invalid source fingerprint for ${name}`);
@@ -109,20 +101,30 @@ async function main() {
     await syncSkills(root, name);
   }
 
-  const result = createSyncResult(previousState, current, versions);
+  const result = createSyncResult(previousState, current, versions, syncedAt);
   for (const update of result.updates) {
     const config = PLUGINS[update.app];
     const manifestPath = path.join(root, config.manifest);
     const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
     manifest.version = update.next_version;
-    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+    await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\\n`);
   }
 
-  await writeFile(statePath, `${JSON.stringify(result.state, null, 2)}\n`);
-  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\n`);
-  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\n`);
+  await writeFile(path.join(root, ".github/plugin-sync-state.json"), `${JSON.stringify(result.state, null, 2)}\\n`);
+  await writeFile(path.join(root, "plugin-sync-report.json"), `${JSON.stringify(result.report, null, 2)}\\n`);
+  return result;
 }
 
+async function main() {
+  const root = process.cwd();
+  const previousState = JSON.parse(await readFile(path.join(root, ".github/plugin-sync-state.json"), "utf8"));
+  const current = {
+    rpg_manager_local: process.env.LOCAL_PLUGIN_SOURCE_FINGERPRINT,
+    rpg_manager: process.env.RPG_MANAGER_SOURCE_FINGERPRINT
+  };
+  const result = await syncPluginPackages(root, previousState, current);
+  process.stdout.write(`${JSON.stringify(result.report, null, 2)}\\n`);
+}
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch(error => {
     process.stderr.write(`${error.message}\n`);
