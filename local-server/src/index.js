@@ -17,6 +17,9 @@ import { authorizeVisualAccess, requestVisualAccess } from "./visual-access.js";
 import { registerWorkspaceTools } from "./repository-tools.js";
 import { buildLocalTestArguments } from "./local-test-runner.js";
 import { npmInvocation } from "./npm-runner.js";
+import { loadLocalEnvironment } from "./environment.js";
+
+loadLocalEnvironment();
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
