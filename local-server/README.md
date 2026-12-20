@@ -19,6 +19,19 @@ npm install
 
 Le chemin du dépôt est détecté automatiquement depuis le dossier `local-server`. Pour utiliser un autre emplacement, définir la variable d'environnement `RPG_MANAGER_ROOT`.
 
+## Configuration locale
+
+Le serveur charge automatiquement `local-server/.env` au démarrage. Copie `.env.example` vers `.env`, puis adapte les chemins à ton installation. Le fichier `.env` est ignoré par Git.
+
+```dotenv
+RPG_MANAGER_ROOT=C:/path/to/RPG-Manager
+RPG_GAME_ROOT=C:/path/to/jeuxRPG
+RPG_MANAGER_PYTHON=C:/path/to/jeuxRPG/.venv/Scripts/python.exe
+```
+
+Les variables déjà définies dans l'environnement du processus restent prioritaires. Si `RPG_MANAGER_ROOT` est absent, le dépôt parent de `local-server` est détecté automatiquement. `RPG_GAME_ROOT` est nécessaire pour utiliser le contrôleur graphique. `RPG_MANAGER_PYTHON` est facultatif ; sans cette variable, le serveur utilise `pythonw.exe`.
+
+
 ## Démarrage
 
 ```powershell
@@ -82,7 +95,7 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 - Les commandes shell arbitraires ne sont pas exposées.
 - `deploy_cloudflare_local` est une action dédiée : elle n'accepte aucun argument de commande ou chemin fourni par l'appelant, exige `confirm: true`, la branche `main` et un dépôt propre. Elle charge uniquement les variables Cloudflare depuis les fichiers `.env` autorisés, sans jamais retourner leur contenu.
 - `execute_local_command` accepte uniquement `pwd`/`Get-Location`, `ls`/`Get-ChildItem`, `cat`/`Get-Content`, `grep`/`Select-String`, `git status|diff|log`, `node --version`, `npm --version` et les scripts `test`/`typecheck` autorisés.
-- Les commandes sont lancées sans shell avec des arguments séparés ; seul le shim npm Windows utilise un shell avec des arguments fixes issus de la liste blanche, jamais du texte utilisateur.
+- Les commandes sont lancées sans shell avec des arguments séparés. Sous Windows, les scripts npm passent par `cmd.exe` et `npm.cmd` ; seuls les arguments validés par le runner sont transmis, et les métacaractères de commande sont refusés.
 - Les chemins sont confinés à la racine configurée, les liens symboliques sont vérifiés, les lectures sont limitées à 200 Ko et les processus à 30 secondes.
 - Le mode PowerShell est une syntaxe de commandes limitée, pas un interpréteur PowerShell général.
 - Les scripts de test approuvés exécutent le code de test du dépôt : ne les lancer que sur un checkout dont le contenu est digne de confiance.
@@ -162,7 +175,7 @@ Les commandes de lecture et de recherche restent confinées à la racine du dép
 
 ## Versionnement
 
-Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le manifeste racine `plugin.json` conserve sa propre version de distribution et doit être aligné lors d'une publication.
+Le package `local-server/package.json` est la source de vérité de la version du serveur MCP local. Cette version est chargée au démarrage et publiée dans les métadonnées MCP ainsi que par l'outil `get_plugin_version`. Le plugin Marketplace RPG Manager Local possède sa version indépendante dans `plugins/rpg-manager-local/.codex-plugin/plugin.json`. Les deux versions sont diagnostiquées séparément et n'ont pas à être identiques.
 
 Le projet suit Semantic Versioning 2.0.0 : MAJOR pour les ruptures, MINOR pour les ajouts compatibles et PATCH pour les corrections compatibles. Consulter `../CHANGELOG.md` avant chaque publication.
 
@@ -180,3 +193,51 @@ Exemples :
 ```
 
 `test_name` est traité comme une chaîne littérale, pas comme une expression régulière. Le ciblage n'est pas disponible pour `typecheck` ni pour la suite `server`. Les chemins sont limités aux fichiers `.test.js` sous `local-server/test/`; les chemins traversants, fichiers absents et liens symboliques sont refusés. Sans ces paramètres, la suite complète est exécutée comme auparavant.
+
+
+## Contrôleur graphique Windows
+
+Le serveur peut démarrer et suivre le contrôleur Tkinter du dépôt de jeu, sans le rattacher à la durée de vie de la session MCP.
+
+- Définir `RPG_GAME_ROOT` vers la racine du dépôt `dasbap/jeux_RPG`.
+- Définir éventuellement `RPG_MANAGER_PYTHON` vers l'exécutable Python de l'environnement du jeu. Par défaut, `pythonw.exe` est utilisé pour ne pas ouvrir une console supplémentaire.
+- `start_controller` démarre `python -m jeuxRPG.multiplayer.controller` avec le dossier de projet demandé (par défaut `projects/authored`).
+- `get_controller_status` retourne le PID, le projet, l'état et les dernières sorties.
+- `stop_controller` demande l'arrêt du processus géré. Il ne cible jamais un PID qui ne correspond pas au module du contrôleur.
+- Le processus et son état restent indépendants des timeouts et reconnexions MCP.
+
+### Accès visuel avec consentement
+
+Une capture est toujours désactivée par défaut. Le parcours obligatoire est :
+
+1. `request_controller_window_access` crée une demande temporaire.
+2. L'utilisateur doit répondre explicitement avec la phrase exacte fournie par la demande.
+3. `authorize_controller_window_access` valide cette confirmation et crée une autorisation à usage unique valable 60 secondes.
+4. `capture_controller_window` consomme l'autorisation avant de capturer uniquement la fenêtre principale du processus contrôleur.
+
+Les demandes non approuvées expirent après 2 minutes. Une autorisation ne peut servir qu'à une capture et ne se renouvelle pas automatiquement. La capture est renvoyée comme image dans la réponse MCP, sans créer de fichier utilisateur persistant. La fenêtre minimisée ou indisponible ne peut pas être capturée. Aucun clic, saisie clavier ou autre contrôle graphique n'est exposé par ces outils ; ces interactions nécessiteraient une permission et une implémentation distinctes.
+
+Les outils ne lisent pas les comptes joueurs ni les événements du serveur de jeu : le Controller est une application graphique d'édition Tkinter, distincte du serveur multijoueur.
+
+
+
+
+## Gestion des deux dépôts locaux
+
+Le serveur expose un espace de travail sélectionnable pour chacun des dépôts :
+
+- `rpg-manager` : racine configurée par `RPG_MANAGER_ROOT`, ou racine du dépôt parent par défaut.
+- `jeux-rpg` : racine configurée par `JEUX_RPG_ROOT`, ou dossier frère `../jeuxRPG` par défaut.
+
+Sous Windows, avec l'arborescence habituelle, le second chemin correspond à
+`C:\\save\\perso\\projet\\jeuxRPG`. Le serveur vérifie que chaque chemin est bien la racine d'un dépôt Git avant toute opération.
+
+Les outils `get_workspace_*`, `list_workspace_files`, `read_workspace_file`,
+`search_workspace_code`, `write_workspace_file`, `create_workspace_branch`,
+`commit_workspace_changes`, `push_workspace_branch` et `run_workspace_tests`
+acceptent le paramètre `repository` (`rpg-manager` ou `jeux-rpg`).
+
+Les écritures, commits et push sont limités aux branches de travail. Le push vérifie
+que l'URL Git `origin` correspond au dépôt sélectionné. Les tests du plugin utilisent
+`npm run test` ou `npm run typecheck` dans `local-server/`; les tests du jeu utilisent
+`python -m pytest -q` depuis la racine de `jeuxRPG`.

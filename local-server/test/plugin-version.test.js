@@ -17,28 +17,30 @@ test("rejects invalid semantic versions", () => {
   }
 });
 
-async function createFixture(packageVersion = "0.1.1", pluginVersion = "0.1.1") {
+async function createFixture(packageVersion = "0.1.1", pluginVersion = "1.0.2") {
   const root = await mkdtemp(path.join(os.tmpdir(), "rpg-plugin-version-"));
   const source = path.join(root, "local-server", "src");
+  const manifestDirectory = path.join(root, "plugins", "rpg-manager-local", ".codex-plugin");
   await mkdir(source, { recursive: true });
+  await mkdir(manifestDirectory, { recursive: true });
   await writeFile(path.join(root, "local-server", "package.json"), JSON.stringify({
     name: "rpg-manager-local-mcp",
     version: packageVersion,
     dependencies: { "@modelcontextprotocol/sdk": "1.32.3", zod: "4.6.7" }
   }));
-  await writeFile(path.join(root, "plugin.json"), JSON.stringify({
-    name: "rpg-manager",
+  await writeFile(path.join(manifestDirectory, "plugin.json"), JSON.stringify({
+    name: "rpg-manager-local",
     version: pluginVersion
   }));
   return { root, source };
 }
 
-test("reads plugin, server and declared component versions", async () => {
-  const fixture = await createFixture();
+test("reads the Marketplace plugin and server versions independently", async () => {
+  const fixture = await createFixture("0.2.0", "1.0.2");
   try {
     const result = await readPluginVersion(fixture.source);
-    assert.deepEqual(result.plugin, { name: "rpg-manager", version: "0.1.1" });
-    assert.deepEqual(result.server, { name: "rpg-manager-local-mcp", version: "0.1.1" });
+    assert.deepEqual(result.plugin, { name: "rpg-manager-local", version: "1.0.2" });
+    assert.deepEqual(result.server, { name: "rpg-manager-local-mcp", version: "0.2.0" });
     assert.equal(result.consistent, true);
     assert.deepEqual(result.issues, []);
     assert.deepEqual(result.declaredDependencies, [
@@ -50,23 +52,14 @@ test("reads plugin, server and declared component versions", async () => {
   }
 });
 
-test("reports mismatched plugin and server versions", async () => {
-  const fixture = await createFixture("0.1.1", "0.2.0");
+test("reports invalid plugin and server versions without treating them as consistent", async () => {
+  const fixture = await createFixture("0.1.3-01", "invalid");
   try {
     const result = await readPluginVersion(fixture.source);
     assert.equal(result.consistent, false);
-    assert.equal(result.issues.length, 1);
-  } finally {
-    await rm(fixture.root, { recursive: true, force: true });
-  }
-});
-
-test("reports invalid versions without treating them as consistent", async () => {
-  const fixture = await createFixture("0.1.3-01", "0.1.1");
-  try {
-    const result = await readPluginVersion(fixture.source);
-    assert.equal(result.consistent, false);
+    assert.equal(result.issues.length, 2);
     assert.match(result.issues[0], /package.json/);
+    assert.match(result.issues[1], /RPG Manager Local/);
   } finally {
     await rm(fixture.root, { recursive: true, force: true });
   }

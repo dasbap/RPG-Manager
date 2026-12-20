@@ -1,6 +1,6 @@
 # RPG Manager
 
-Plugin ChatGPT privé dédié exclusivement au développement du code source de [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG).
+Plugin ChatGPT privé dédié au développement du plugin RPG Manager et du jeu [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG).
 
 ## Périmètre actuel : Mode CODE
 
@@ -26,8 +26,8 @@ La création et la modification du contenu du jeu (PNJ, quêtes, économie, obje
 
 ## Dépôts
 
-- Jeu : [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG)
-- Plugin : [dasbap/RPG-Manager](https://github.com/dasbap/RPG-Manager)
+- Jeu : [dasbap/jeux_RPG](https://github.com/dasbap/jeux_RPG), dépôt local configurable par `JEUX_RPG_ROOT`.
+- Plugin : [dasbap/RPG-Manager](https://github.com/dasbap/RPG-Manager), dépôt local configurable par `RPG_MANAGER_ROOT`.
 
 ## Serveur MCP
 

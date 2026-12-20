@@ -20,3 +20,13 @@ Les appels ne peuvent pas choisir un autre dépôt. Les écritures nécessitent 
 ## Mise en service
 
 Consulter [server/README.md](../server/README.md) pour l'installation, les tests, les secrets et le déploiement. Le serveur ne sera joignable par le plugin qu'après déploiement et configuration de son endpoint et de son authentification. Aucun endpoint public n'est déclaré tant qu'il n'a pas été réellement créé et vérifié.
+
+
+## Espaces de travail locaux
+
+Le serveur local `local-server/` expose les dépôts `dasbap/RPG-Manager` et
+`dasbap/jeux_RPG` par un paramètre `repository` explicite. Les racines sont
+configurables avec `RPG_MANAGER_ROOT` et `JEUX_RPG_ROOT`. Le second utilise par
+défaut le dossier frère `../jeuxRPG`. Les opérations Git vérifient le dépôt cible,
+interdisent les écritures sur les branches protégées et contrôlent l'URL `origin`
+avant un push.

@@ -17,17 +17,14 @@ async function readJson(filePath, label) {
 
 export async function readPluginVersion(packageDirectory) {
   const packageData = await readJson(path.join(packageDirectory, "../package.json"), "package.json");
-  const manifestData = await readJson(path.join(packageDirectory, "../../plugin.json"), "plugin.json");
+  const manifestData = await readJson(path.join(packageDirectory, "../../plugins/rpg-manager-local/.codex-plugin/plugin.json"), "manifest RPG Manager Local");
   const issues = [];
 
   if (!isSemanticVersion(packageData.version)) {
     issues.push("La version du serveur dans package.json n'est pas une version SemVer 2.0.0 valide.");
   }
   if (!isSemanticVersion(manifestData.version)) {
-    issues.push("La version du plugin dans plugin.json n'est pas une version SemVer 2.0.0 valide.");
-  }
-  if (isSemanticVersion(packageData.version) && isSemanticVersion(manifestData.version) && packageData.version !== manifestData.version) {
-    issues.push("Les versions du serveur et du manifeste plugin.json sont incohérentes.");
+    issues.push("La version du plugin RPG Manager Local dans plugin.json n'est pas une version SemVer 2.0.0 valide.");
   }
 
   return {
