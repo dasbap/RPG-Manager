@@ -7,6 +7,7 @@ const sourcePrefixes = [
   "skills/rpg-manager-local-auto/",
   "skills/rpg-manager-local-tunnel/",
   "skills/rpg-manager-local-version-guard/",
+  "skills/rpg-manager-local-plugin-update/",
   "plugins/rpg-manager-local/"
 ];
 
