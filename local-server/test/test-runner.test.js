@@ -150,3 +150,13 @@ test("keeps the full test suite when no selector is provided", async () => {
     suite: "test"
   }), []);
 });
+
+
+test("rejects test names containing control characters", async () => {
+  await assert.rejects(buildLocalTestArguments({
+    root: tmpdir(),
+    target: "local-server",
+    suite: "test",
+    testName: "unsafe\nname"
+  }), /Nom de test invalide/);
+});
