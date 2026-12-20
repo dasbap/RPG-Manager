@@ -1,18 +1,19 @@
 {
   "apps": "./.app.json",
   "author": {
-    "name": "App developer"
+    "name": "Baptiste Da Silva"
   },
-  "description": "Accès sécurisé au dépôt local RPG Manager via MCP",
+  "description": "Accès sécurisé au dépôt local RPG Manager via MCP.",
   "interface": {
     "capabilities": [],
-    "category": "Other",
+    "category": "Developer Tools",
     "defaultPrompt": null,
-    "developerName": "App developer",
+    "developerName": "Baptiste Da Silva",
     "displayName": "RPG Manager Local",
-    "longDescription": "Accès sécurisé au dépôt local RPG Manager via MCP",
+    "longDescription": "Accès sécurisé au dépôt local RPG Manager via MCP, avec procédures de diagnostic et de développement local.",
     "shortDescription": "Accès sécurisé au dépôt local RPG Manager via MCP"
   },
-  "name": "dev-6b26e6c83c648191b8e31f16dcb999de",
+  "name": "rpg-manager-local",
+  "skills": "./skills/",
   "version": "1.0.2"
 }
