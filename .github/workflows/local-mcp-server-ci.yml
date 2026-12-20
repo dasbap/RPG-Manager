@@ -30,3 +30,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: node --test ../scripts/plugin-sync-detect.test.mjs ../scripts/plugin-sync-integration.test.mjs
+      - name: Validate marketplace packages
+        working-directory: .
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
