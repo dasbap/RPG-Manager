@@ -41,14 +41,19 @@ export function validateSafeCommand(command, args = []) {
     ls: () => args.length <= 1 && (!args[0] || isSafeRelativePath(args[0])),
     cat: () => args.length === 1 && isSafeRelativePath(args[0]),
     grep: () => args.length >= 1 && args.length <= 2 && args[0].length >= 2 && (!args[1] || isSafeRelativePath(args[1])),
-    git: () => args.length === 1 && ["status", "diff", "log"].includes(args[0]),
+    git: () => {
+      if (args.length === 1 && ["status", "diff", "log"].includes(args[0])) return true;
+      if (args.length === 2 && args[0] === "fetch" && args[1] === "origin") return true;
+      if (args.length === 2 && args[0] === "switch" && /^[A-Za-z0-9._/-]+$/.test(args[1]) && !args[1].startsWith("-") && !args[1].includes("..")) return true;
+      if (args.length === 4 && args[0] === "pull" && args[1] === "--ff-only" && args[2] === "origin" && /^[A-Za-z0-9._/-]+$/.test(args[3]) && !args[3].startsWith("-") && !args[3].includes("..")) return true;
+      return false;
+    },
     node: () => args.length === 1 && ["--version", "-v"].includes(args[0]),
     npm: () => (args.length === 1 && ["--version", "-v", "test"].includes(args[0])) || (args.length === 2 && args[0] === "run" && ["test", "typecheck"].includes(args[1]))
   }[normalized]();
   if (!valid) throw new Error("Arguments refusés : cette commande n'est pas disponible dans le mode sécurisé.");
   return normalized;
 }
-
 
 export function isSafeCommandArgument(value) {
   return typeof value === "string" && value.length <= 500 && !/[\u0000\r\n;&|<>\x60]/.test(value);

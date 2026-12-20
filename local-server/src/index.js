@@ -7,7 +7,7 @@ import { deployCloudflareLocal } from "./cloudflare-deploy.js";
 import { readdir, readFile, writeFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.js";
+import { isProtectedBranch, isSafeRelativePath, isWithinRoot, isSafeCommandArgument } from "./security.js";
 import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";

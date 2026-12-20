@@ -120,7 +120,10 @@ export async function executeSafeCommand({ root, command, arguments: args = [], 
     const gitArgs = {
       status: ["status", "--short", "--branch"],
       diff: ["diff", "--no-ext-diff", "--unified=3"],
-      log: ["log", "-5", "--oneline"]
+      log: ["log", "-5", "--oneline"],
+      fetch: ["fetch", "origin"],
+      switch: ["switch", args[1]],
+      pull: ["pull", "--ff-only", "origin", args[3]]
     }[args[0]];
     const { stdout, stderr } = await execFileAsync("git", gitArgs, {
       cwd: root,
