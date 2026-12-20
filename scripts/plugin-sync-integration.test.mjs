@@ -28,7 +28,7 @@ test("bootstraps skill files and synchronization state without bumping package v
       const manifestPath = path.join(root, config.manifest);
       await mkdir(path.dirname(manifestPath), { recursive: true });
       await writeFile(manifestPath, JSON.stringify({
-        name,
+        name: name.replaceAll("_", "-"),
         version: previousState.last_synced_versions[name],
         apps: "./.app.json",
         skills: "./skills/"
@@ -49,6 +49,7 @@ test("bootstraps skill files and synchronization state without bumping package v
     for (const [name, config] of Object.entries(PLUGINS)) {
       const manifest = JSON.parse(await readFile(path.join(root, config.manifest), "utf8"));
       assert.equal(manifest.version, previousState.last_synced_versions[name]);
+      assert.equal(manifest.name, name.replaceAll("_", "-"));
       for (const [, destination] of config.skills) {
         const copied = await readFile(path.join(root, destination, "SKILL.md"), "utf8");
         assert.match(copied, /name:/);
