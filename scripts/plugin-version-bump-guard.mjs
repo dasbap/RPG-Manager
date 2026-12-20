@@ -45,9 +45,9 @@ export function hasLocalPluginSourceChanges(files) {
 
 export function validateVersionBump({ changedFiles, previousVersion, nextVersion }) {
   const required = hasLocalPluginSourceChanges(changedFiles);
-  if (!required) return { required: false, valid: true };
-  const valid = compareVersions(nextVersion, previousVersion) > 0;
-  return { required: true, valid, previousVersion, nextVersion };
+  const comparison = compareVersions(nextVersion, previousVersion);
+  const valid = comparison >= 0 && (!required || comparison > 0);
+  return { required, valid, previousVersion, nextVersion };
 }
 
 function git(...args) {
