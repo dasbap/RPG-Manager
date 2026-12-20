@@ -1,8 +1,11 @@
 {
   "schema_version": 4,
-  "last_synced_sources": {},
+  "last_synced_sources": {
+    "rpg_manager_local": "52c886c6f1a7147944afbf39983e3765c37ae4015db67fa05e5fc262b431f71a",
+    "rpg_manager": "a666ad4aafdcc834bc60b126c5fc67bdb0dccd09f3ec4669886bcbee46e9fc52"
+  },
   "last_synced_versions": {
-    "rpg_manager_local": "1.0.2",
+    "rpg_manager_local": "1.0.4",
     "rpg_manager": "1.0.1"
   },
   "last_synced_at": {}
