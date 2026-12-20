@@ -54,7 +54,6 @@ Adapter le chemin si le dépôt est installé ailleurs. Le client MCP doit pouvo
 | Outil | Fonction |
 | --- | --- |
 | `get_plugin_version` | Diagnostique les versions du plugin, du serveur MCP et de ses dépendances déclarées |
-| --- | --- |
 | `get_local_repository_overview` | Vue d'ensemble du dépôt et branche active |
 | `list_local_files` | Liste les fichiers du dépôt |
 | `read_local_file` | Lit un fichier |
