@@ -11,7 +11,7 @@ async function readJson(filePath, label) {
   try {
     return JSON.parse(await readFile(filePath, "utf8"));
   } catch (error) {
-    throw new Error(\`Impossible de lire \${label} : \${error.message}\`);
+    throw new Error(`Impossible de lire ${label} : ${error.message}`);
   }
 }
 
