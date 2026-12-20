@@ -19,6 +19,19 @@ npm install
 
 Le chemin du dépôt est détecté automatiquement depuis le dossier `local-server`. Pour utiliser un autre emplacement, définir la variable d'environnement `RPG_MANAGER_ROOT`.
 
+## Configuration locale
+
+Le serveur charge automatiquement `local-server/.env` au démarrage. Copie `.env.example` vers `.env`, puis adapte les chemins à ton installation. Le fichier `.env` est ignoré par Git.
+
+```dotenv
+RPG_MANAGER_ROOT=C:/save/perso/projet/RPG-Manager
+RPG_GAME_ROOT=C:/save/perso/projet/jeuxRPG
+RPG_MANAGER_PYTHON=C:/save/perso/projet/jeuxRPG/.venv/Scripts/python.exe
+```
+
+Les variables déjà définies dans l'environnement du processus restent prioritaires. Si `RPG_MANAGER_ROOT` est absent, le dépôt parent de `local-server` est détecté automatiquement. `RPG_GAME_ROOT` est nécessaire pour utiliser le contrôleur graphique. `RPG_MANAGER_PYTHON` est facultatif ; sans cette variable, le serveur utilise `pythonw.exe`.
+
+
 ## Démarrage
 
 ```powershell
