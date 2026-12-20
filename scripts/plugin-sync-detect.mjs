@@ -8,7 +8,8 @@ export const PLUGINS = {
     skills: [
       ["skills/rpg-manager-local-auto", "plugins/rpg-manager-local/skills/local-agent-auto"],
       ["skills/rpg-manager-local-tunnel", "plugins/rpg-manager-local/skills/rpg-manager-local-tunnel"],
-      ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"]
+      ["skills/rpg-manager-local-version-guard", "plugins/rpg-manager-local/skills/rpg-manager-local-version-guard"],
+      ["skills/rpg-manager-local-plugin-update", "plugins/rpg-manager-local/skills/rpg-manager-local-plugin-update"]
     ]
   },
   rpg_manager: {
