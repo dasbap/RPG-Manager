@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, writeFile, symlink, rm, realpath } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, writeFile, symlink, rm, realpath } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { startController, getControllerStatus, stopController, captureControllerWindow, resolveGameConfiguration } from "../src/controller-manager.js";
-import { requestVisualAccess, authorizeVisualAccess, visualApprovalPhrase } from "../src/visual-access.js";
+import { requestVisualAccess, authorizeVisualAccess } from "../src/visual-access.js";
 
 async function fixture() {
   const root = await mkdtemp(path.join(os.tmpdir(), "rpg-controller-test-"));
@@ -19,6 +19,7 @@ async function fixture() {
   return {
     root,
     gameRoot,
+    stateDirectory,
     cleanup: async () => {
       await rm(root, { recursive: true, force: true });
       await rm(stateDirectory, { recursive: true, force: true });
@@ -143,7 +144,7 @@ test("capture consumes explicit visual consent before checking controller state"
     await authorizeVisualAccess({
       root: f.root,
       requestId: request.request_id,
-      confirmation: visualApprovalPhrase
+      elicit: async () => ({ action: "accept", content: { approve: true } })
     });
     await assert.rejects(captureControllerWindow({ root: f.root, accessId: request.request_id }), /pas actif/);
     await assert.rejects(captureControllerWindow({ root: f.root, accessId: request.request_id }), /déjà consommée/);
@@ -169,6 +170,23 @@ function managedRuntime(gameRoot, overrides = {}) {
     ...overrides
   };
 }
+
+test("controller startup recovers a lock left behind by a crashed process", async () => {
+  const f = await fixture();
+  try {
+    await mkdir(f.stateDirectory, { recursive: true });
+    const lockPath = path.join(f.stateDirectory, "start.lock");
+    await writeFile(lockPath, JSON.stringify({ pid: 0, token: "abandoned" }));
+    const result = await startController({
+      root: f.root,
+      runtime: managedRuntime(f.gameRoot, { spawn: () => fakeChild() })
+    });
+    assert.equal(result.status, "running");
+    await assert.rejects(readFile(lockPath, "utf8"), { code: "ENOENT" });
+  } finally {
+    await f.cleanup();
+  }
+});
 
 test("controller starts a detached process and persists its state", async () => {
   const f = await fixture();
@@ -294,7 +312,7 @@ test("controller capture returns image data and consumes its one-time grant", as
       runtime: managedRuntime(f.gameRoot, { spawn: () => fakeChild() })
     });
     const request = await requestVisualAccess({ root: f.root });
-    await authorizeVisualAccess({ root: f.root, requestId: request.request_id, confirmation: visualApprovalPhrase });
+    await authorizeVisualAccess({ root: f.root, requestId: request.request_id, elicit: async () => ({ action: "accept", content: { approve: true } }) });
     const result = await captureControllerWindow({
       root: f.root,
       accessId: request.request_id,
