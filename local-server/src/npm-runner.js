@@ -5,7 +5,7 @@ export function npmInvocation(args, platform = process.platform, environment = p
     if (!/^[A-Za-z0-9_./:= \\()[\]{}.*+?^$|,;\\-]+$/.test(value)) {
       throw new Error("Argument npm invalide pour l'exécution Windows.");
     }
-    return /[^A-Za-z0-9_./:= -]/.test(value) ? `"${value}"` : value;
+    return value.includes(" ") || /[^A-Za-z0-9_./:= -]/.test(value) ? `"${value}"` : value;
   });
   return {
     command: environment.ComSpec || environment.COMSPEC || "cmd.exe",
