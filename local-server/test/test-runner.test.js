@@ -170,3 +170,23 @@ test("escapes all regular-expression metacharacters in literal test names", asyn
     testName: "literal .*+?^$(){}|[]\\"
   }), ["--test-name-pattern=literal \\.\\*\\+\\?\\^\\$\\(\\)\\{\\}\\|\\[\\]\\\\"]);
 });
+
+
+test("rejects symbolic-link directories that point elsewhere inside local-server", async () => {
+  const root = await mkdtemp(path.join(tmpdir(), "rpg-test-runner-"));
+  try {
+    await mkdir(path.join(root, "local-server", "test"), { recursive: true });
+    const outsideTestRoot = path.join(root, "local-server", "src");
+    await mkdir(outsideTestRoot, { recursive: true });
+    await writeFile(path.join(outsideTestRoot, "escape.test.js"), "import test from 'node:test';");
+    await symlink(outsideTestRoot, path.join(root, "local-server", "test", "linked"), "junction");
+    await assert.rejects(buildLocalTestArguments({
+      root,
+      target: "local-server",
+      suite: "test",
+      testFile: "test/linked/escape.test.js"
+    }), /symboliques/);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
