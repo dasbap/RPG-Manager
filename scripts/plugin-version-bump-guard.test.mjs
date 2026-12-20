@@ -36,3 +36,12 @@ test("requires a strictly higher package version when plugin sources change", ()
     nextVersion: "1.0.6"
   }), { required: false, valid: true });
 });
+
+test("accepts the same PR version across successive pushes", () => {
+  const changedFiles = ["local-server/src/index.js", "skills/rpg-manager-local-plugin-update/SKILL.md"];
+  const firstPush = validateVersionBump({ changedFiles, previousVersion: "1.0.6", nextVersion: "1.0.7" });
+  const laterPush = validateVersionBump({ changedFiles, previousVersion: "1.0.6", nextVersion: "1.0.7" });
+  assert.equal(firstPush.valid, true);
+  assert.equal(laterPush.valid, true);
+  assert.equal(laterPush.nextVersion, firstPush.nextVersion);
+});
