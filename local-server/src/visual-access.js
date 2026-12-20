@@ -3,8 +3,6 @@ import { mkdir, open, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
-export const visualApprovalPhrase = "J'autorise l'accès visuel à la fenêtre Windows pour cette intervention uniquement.";
-
 function accessDirectory(root) {
   const key = createHash("sha256").update(root).digest("hex").slice(0, 20);
   return path.join(os.tmpdir(), `rpg-manager-controller-${key}`, "visual-access");
@@ -46,14 +44,30 @@ export async function requestVisualAccess({ root, now = Date.now }) {
     request_id: requestId,
     status: "pending",
     expires_at: expiresAt,
-    required_confirmation: visualApprovalPhrase,
-    message: "Aucune capture ne sera effectuée avant une confirmation explicite de l'utilisateur."
+    message: "Demande créée. L'autorisation doit être confirmée dans l'interface utilisateur du client MCP."
   };
 }
 
-export async function authorizeVisualAccess({ root, requestId, confirmation, now = Date.now }) {
+export async function authorizeVisualAccess({ root, requestId, elicit, now = Date.now }) {
   validateId(requestId);
-  if (confirmation !== visualApprovalPhrase) throw new Error("Confirmation explicite refusée ou incorrecte.");
+  if (typeof elicit !== "function") throw new Error("Confirmation utilisateur MCP indisponible : accès visuel refusé.");
+  const confirmation = await elicit({
+    mode: "form",
+    message: "Autoriser une capture unique de la fenêtre principale du contrôleur RPG Manager ? La capture sera limitée à cette fenêtre et expirera après 60 secondes.",
+    requestedSchema: {
+      type: "object",
+      properties: {
+        approve: {
+          type: "boolean",
+          title: "J'autorise cette capture"
+        }
+      },
+      required: ["approve"]
+    }
+  });
+  if (confirmation?.action !== "accept" || confirmation.content?.approve !== true) {
+    throw new Error("Accès visuel refusé ou confirmation utilisateur annulée.");
+  }
   const directory = accessDirectory(root);
   return withAccessLock(directory, requestId, async () => {
     const file = path.join(directory, `${requestId}.json`);
