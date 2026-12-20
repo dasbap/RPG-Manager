@@ -162,7 +162,7 @@ Les commandes de lecture et de recherche restent confinées à la racine du dép
 
 ## Versionnement
 
-Le package `local-server/package.json` définit la version du serveur MCP local, publiée dans les métadonnées `serverInfo.version`. Cette version n'est pas celle du package Marketplace. L'outil `get_version` retourne uniquement la version Marketplace chargée par GPT si le runtime la transmet explicitement. ChatGPT ne transmet actuellement pas cette métadonnée aux appels d'outils MCP : l'outil retourne donc `loaded_version: null` et `status: unavailable`. Il ne lit aucun manifeste local pour produire cette valeur.
+Le package `local-server/package.json` définit la version du serveur MCP local, publiée dans les métadonnées `serverInfo.version`. Cette version n'est pas celle du package Marketplace. L'outil `get_version` retourne uniquement la version Marketplace chargée par GPT si le runtime la transmet explicitement. Le runtime MCP ne documente actuellement aucun champ exposant cette métadonnée aux appels d'outils : l'outil retourne donc `loaded_version: null` et `status: unavailable`. Il ne lit aucun manifeste local pour produire cette valeur.
 
 Le projet suit Semantic Versioning 2.0.0 : MAJOR pour les ruptures, MINOR pour les ajouts compatibles et PATCH pour les corrections compatibles. Consulter `../CHANGELOG.md` avant chaque publication.
 
