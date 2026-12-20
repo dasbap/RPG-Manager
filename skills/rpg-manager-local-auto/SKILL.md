@@ -1,5 +1,5 @@
 ---
-name: "local-agent-auto"
+name: local-agent-auto
 description: "Use this skill whenever working with a user's local repository through the RPG Manager Local plugin. The agent must operate autonomously using the available plugin tools, handling repository inspection, Git state, branch management, code analysis, modifications, and verification independently. Never ask the user to perform routine Git operations or preliminary checks manually."
 ---
 
