@@ -10,6 +10,7 @@ on:
       - "scripts/plugin-sync-detect.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
       - "plugin.json"
+      - "plugins/rpg-manager-local/.codex-plugin/plugin.json"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
