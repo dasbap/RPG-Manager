@@ -137,7 +137,7 @@ test("rejects test files reached through a symbolic-link directory outside the t
       target: "local-server",
       suite: "test",
       testFile: "test/linked/escape.test.js"
-    }), /sort du dossier/);
+    }), /fichier de test autorisé/);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
