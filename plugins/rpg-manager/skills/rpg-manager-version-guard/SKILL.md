@@ -15,14 +15,14 @@ Une erreur réseau, un dépôt inaccessible ou une donnée de version absente si
 
 ## Sources de vérité
 
-- Application RPG Manager : dépôt GitHub `dasbap/jeux_RPG`, branche par défaut à confirmer dans les métadonnées du dépôt.
+- Application RPG Manager : dépôt GitHub `dasbap/jeux_RPG`, branche par défaut déterminée depuis les métadonnées du dépôt.
 - Plugin Marketplace RPG Manager : plugin App-backed lié à l'application `asdk_app_6b26d624ebe8819192959be36b4427bc`.
-- Version Marketplace : lire la version exposée par les métadonnées du plugin ou par le manifeste de la release courante. Ne pas confondre version de l'application, version Git et version du package Marketplace.
+- Version Marketplace : lire la version exposée par les métadonnées de l'installation ou de la release courante si un outil fiable la rend accessible. Ne pas confondre version de l'application, version Git et version du package Marketplace.
 
 ## Procédure
 
 1. Lire le manifeste de version ou le dernier état publié pertinent depuis `dasbap/jeux_RPG`. Identifier le fichier de version faisant autorité ; si aucun n'existe, utiliser le SHA du dernier commit de la branche par défaut comme empreinte de source.
-2. Obtenir la version de la release Marketplace via Plugin Creator si disponible.
+2. Obtenir la version de la release Marketplace via un outil connecté si disponible.
 3. Vérifier l'état de synchronisation Marketplace lorsqu'une source fiable l'expose. Une date de commit Git seule ne prouve pas qu'une synchronisation a eu lieu.
 4. Comparer les versions ou empreintes et noter la date/heure de vérification dans le contexte.
 
