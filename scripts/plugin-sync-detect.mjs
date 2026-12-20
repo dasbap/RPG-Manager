@@ -127,11 +127,11 @@ async function main() {
   const { report, state, plan } = createSyncResult(previousState, current, confirmations);
 
   if (report.sync_confirmed) {
-    await writeFile(statePath, `${JSON.stringify(state, null, 2)}\\n`);
+    await writeFile(statePath, `${JSON.stringify(state, null, 2)}\n`);
   }
 
-  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\\n`);
-  await writeFile(planPath, `${JSON.stringify(plan, null, 2)}\\n`);
+  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(planPath, `${JSON.stringify(plan, null, 2)}\n`);
   if (process.env.GITHUB_OUTPUT) {
     const output = [
       `has_changes=${report.pending.length > 0}`,
@@ -139,15 +139,15 @@ async function main() {
       `confirmed_apps=${report.confirmed.join(",")}`,
       `status=${report.status}`,
       `sync_confirmed=${report.sync_confirmed}`
-    ].join("\\n") + "\\n";
+    ].join("\n") + "\n";
     await writeFile(process.env.GITHUB_OUTPUT, output, { flag: "a" });
   }
-  process.stdout.write(`${JSON.stringify(report, null, 2)}\\n`);
+  process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch(error => {
-    process.stderr.write(`${error.message}\\n`);
+    process.stderr.write(`${error.message}\n`);
     process.exitCode = 1;
   });
 }
