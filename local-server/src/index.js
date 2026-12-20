@@ -11,12 +11,14 @@ import { isProtectedBranch, isSafeRelativePath, isWithinRoot } from "./security.
 import { executeSafeCommand } from "./command-executor.js";
 import { getWorkflowRunStatus, waitForWorkflowRun } from "./workflow-monitor.js";
 import { cancelSandboxTask, getSandboxTaskStatus, startSandboxTask, waitForSandboxTask } from "./sandbox-task-manager.js";
+import { readPluginVersion } from "./plugin-version.js";
 
 const execFileAsync = promisify(execFile);
 const packageDirectory = path.dirname(fileURLToPath(import.meta.url));
 const root = await realpath(path.resolve(process.env.RPG_MANAGER_ROOT || path.join(packageDirectory, "../..")));
 const ignoredDirectories = new Set([".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", ".next", ".wrangler"]);
 const maximumFileSize = 200 * 1024;
+const pluginVersion = await readPluginVersion(packageDirectory);
 
 function resolvePath(relativePath) {
   if (!isSafeRelativePath(relativePath)) {
@@ -93,8 +95,17 @@ function textResult(value) {
 
 const server = new McpServer({
   name: "rpg-manager-local",
-  version: "0.1.0"
+  version: pluginVersion.version
 });
+
+server.registerTool("get_plugin_version", {
+  description: "Retourne le nom et la version SemVer du serveur MCP local depuis son package.json.",
+  inputSchema: {}
+}, async () => textResult({
+  name: pluginVersion.name,
+  version: pluginVersion.version,
+  versioning: "SemVer 2.0.0"
+}));
 
 server.registerTool("get_local_repository_overview", {
   description: "Affiche le chemin racine, la branche active et l'état Git du dépôt RPG Manager local.",
