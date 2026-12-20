@@ -1,64 +1,29 @@
-name: ChatGPT plugins sync preflight
+name: Synchronize ChatGPT Marketplace packages
 
 on:
   push:
     branches:
       - main
-    paths-ignore:
-      - .github/plugin-sync-state.json
+    paths:
+      - "local-server/**"
+      - "skills/**"
+      - "scripts/plugin-sync-detect.mjs"
+      - ".github/workflows/sync-chatgpt-plugins.yml"
+      - "plugin.json"
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
-    inputs:
-      confirm_rpg_manager_local:
-        description: "Attester la publication de RPG Manager Local"
-        required: true
-        default: false
-        type: boolean
-      confirmed_version_rpg_manager_local:
-        description: "Version publiée de RPG Manager Local (version planifiée)"
-        required: false
-        type: string
-      confirmed_source_sha_rpg_manager_local:
-        description: "SHA source exact du plan de release RPG Manager Local"
-        required: false
-        type: string
-      confirmed_release_id_rpg_manager_local:
-        description: "Release ID retourné par Plugin Creator pour RPG Manager Local"
-        required: false
-        type: string
-      confirm_rpg_manager:
-        description: "Attester la publication de RPG Manager"
-        required: true
-        default: false
-        type: boolean
-      confirmed_version_rpg_manager:
-        description: "Version publiée de RPG Manager (version planifiée)"
-        required: false
-        type: string
-      confirmed_source_sha_rpg_manager:
-        description: "SHA source exact du plan de release RPG Manager"
-        required: false
-        type: string
-      confirmed_release_id_rpg_manager:
-        description: "Release ID retourné par Plugin Creator pour RPG Manager"
-        required: false
-        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: chatgpt-plugin-sync
+  group: chatgpt-marketplace-sync
   cancel-in-progress: false
 
 jobs:
-  detect:
+  synchronize:
     runs-on: ubuntu-latest
-    outputs:
-      has_changes: ${{ steps.detect.outputs.has_changes }}
-      changed_apps: ${{ steps.detect.outputs.changed_apps }}
-      confirmed_apps: ${{ steps.detect.outputs.confirmed_apps }}
-      status: ${{ steps.detect.outputs.status }}
-      sync_confirmed: ${{ steps.detect.outputs.sync_confirmed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,68 +33,55 @@ jobs:
         with:
           node-version: 24
 
-      - name: Test synchronization planning
-        run: node --test scripts/plugin-sync-detect.test.mjs
+      - name: Validate marketplace packages
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
 
-      - name: Read application source fingerprints
+      - name: Read source fingerprints
         id: fingerprints
+        env:
+          JEUX_RPG_READ_TOKEN: ${{ secrets.JEUX_RPG_READ_TOKEN }}
         run: |
-          echo "local_server_sha=$(git rev-parse HEAD:local-server)" >> "$GITHUB_OUTPUT"
+          local_server_sha="$(git rev-parse HEAD:local-server)"
+          local_guard_sha="$(git rev-parse HEAD:skills/rpg-manager-local-version-guard)"
+          local_tunnel_sha="$(git rev-parse HEAD:skills/rpg-manager-local-tunnel)"
+          local_fingerprint="$(printf '%s\n%s\n%s\n' "$local_server_sha" "$local_guard_sha" "$local_tunnel_sha" | sha256sum | cut -d ' ' -f1)"
+
+          auth_args=()
+          if [ -n "$JEUX_RPG_READ_TOKEN" ]; then
+            auth_args=(-H "Authorization: Bearer $JEUX_RPG_READ_TOKEN")
+          fi
           repo_default_branch="$(curl --fail --silent --show-error \
-            -H "Accept: application/vnd.github+json" \
+            -H "Accept: application/vnd.github+json" "${auth_args[@]}" \
             https://api.github.com/repos/dasbap/jeux_RPG | jq -er '.default_branch')"
           encoded_branch="$(jq -rn --arg branch "$repo_default_branch" '$branch | @uri')"
-          rpg_manager_source_sha="$(curl --fail --silent --show-error \
-            -H "Accept: application/vnd.github+json" \
+          game_sha="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" "${auth_args[@]}" \
             "https://api.github.com/repos/dasbap/jeux_RPG/branches/$encoded_branch" | jq -er '.commit.sha')"
-          echo "rpg_manager_source_sha=$rpg_manager_source_sha" >> "$GITHUB_OUTPUT"
+          code_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-code)"
+          guard_skill_sha="$(git rev-parse HEAD:skills/rpg-manager-version-guard)"
+          plugin_manifest_sha="$(git rev-parse HEAD:plugin.json)"
+          rpg_manager_fingerprint="$(printf '%s\n%s\n%s\n%s\n' "$game_sha" "$code_skill_sha" "$guard_skill_sha" "$plugin_manifest_sha" | sha256sum | cut -d ' ' -f1)"
 
-      - name: Compare sources and prepare independent release plans
-        id: detect
+          echo "local_plugin_source_fingerprint=$local_fingerprint" >> "$GITHUB_OUTPUT"
+          echo "rpg_manager_source_fingerprint=$rpg_manager_fingerprint" >> "$GITHUB_OUTPUT"
+
+      - name: Synchronize package contents and versions
         env:
-          LOCAL_SERVER_SHA: ${{ steps.fingerprints.outputs.local_server_sha }}
-          RPG_MANAGER_SOURCE_SHA: ${{ steps.fingerprints.outputs.rpg_manager_source_sha }}
-          CONFIRM_RPG_MANAGER_LOCAL: ${{ inputs.confirm_rpg_manager_local && github.ref == 'refs/heads/main' }}
-          CONFIRMED_VERSION_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_version_rpg_manager_local }}
-          CONFIRMED_SOURCE_SHA_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_source_sha_rpg_manager_local }}
-          CONFIRMED_RELEASE_ID_RPG_MANAGER_LOCAL: ${{ inputs.confirmed_release_id_rpg_manager_local }}
-          CONFIRM_RPG_MANAGER: ${{ inputs.confirm_rpg_manager && github.ref == 'refs/heads/main' }}
-          CONFIRMED_VERSION_RPG_MANAGER: ${{ inputs.confirmed_version_rpg_manager }}
-          CONFIRMED_SOURCE_SHA_RPG_MANAGER: ${{ inputs.confirmed_source_sha_rpg_manager }}
-          CONFIRMED_RELEASE_ID_RPG_MANAGER: ${{ inputs.confirmed_release_id_rpg_manager }}
+          LOCAL_PLUGIN_SOURCE_FINGERPRINT: ${{ steps.fingerprints.outputs.local_plugin_source_fingerprint }}
+          RPG_MANAGER_SOURCE_FINGERPRINT: ${{ steps.fingerprints.outputs.rpg_manager_source_fingerprint }}
         run: node scripts/plugin-sync-detect.mjs
 
-      - name: Publish synchronization report
-        run: |
-          cat plugin-sync-report.json >> "$GITHUB_STEP_SUMMARY"
-          echo '### Prepared release artifact' >> "$GITHUB_STEP_SUMMARY"
-          cat plugin-sync-plan.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate synchronized packages
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
 
-      - name: Upload release plan artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: chatgpt-plugin-release-plan-${{ github.run_id }}
-          path: |
-            plugin-sync-plan.json
-            plugin-sync-report.json
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Persist operator-attested release state
-        if: steps.detect.outputs.sync_confirmed == 'true' && github.ref == 'refs/heads/main'
+      - name: Commit Marketplace package updates
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/plugin-sync-state.json
+          git add plugins .agents/plugins/marketplace.json .github/plugin-sync-state.json plugin-sync-report.json
           if git diff --cached --quiet; then
-            echo "Synchronization state is already current."
+            echo "Marketplace packages are already current."
           else
-            git commit -m "chore(plugin-sync): record operator-attested releases"
+            git commit -m "chore(marketplace): synchronize plugin packages"
             git push origin HEAD:main
           fi
-
-      - name: Explain pending publication
-        if: steps.detect.outputs.has_changes == 'true'
-        run: |
-          echo "::warning::Release plans prepared for: ${{ steps.detect.outputs.changed_apps }}."
-          echo "::warning::Plugin Creator publication is not available from GitHub Actions. Publish the planned versions manually, then rerun this workflow with the exact version and release ID."

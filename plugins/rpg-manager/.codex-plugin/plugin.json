@@ -1,0 +1,19 @@
+{
+  "apps": "./.app.json",
+  "author": {
+    "name": "Baptiste Da Silva"
+  },
+  "description": "Assistant de développement du code source du RPG dasbap/jeux_RPG.",
+  "interface": {
+    "capabilities": [],
+    "category": "Developer Tools",
+    "defaultPrompt": null,
+    "developerName": "Baptiste Da Silva",
+    "displayName": "RPG Manager",
+    "longDescription": "Assistant spécialisé dans le développement technique de dasbap/jeux_RPG : architecture, moteur, client/serveur, réseau P2P, persistance, bases de données, sécurité, performances, corrections, tests, CI et documentation.",
+    "shortDescription": "Développer le code source du RPG"
+  },
+  "name": "rpg-manager",
+  "skills": "./skills/",
+  "version": "1.0.1"
+}

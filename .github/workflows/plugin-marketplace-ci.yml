@@ -1,0 +1,49 @@
+name: Plugin Marketplace CI
+
+on:
+  pull_request:
+    paths:
+      - ".agents/plugins/**"
+      - "plugins/**"
+      - "skills/**"
+      - "scripts/plugin-sync-detect.mjs"
+      - "scripts/plugin-sync-detect.test.mjs"
+      - "scripts/marketplace-validation.test.mjs"
+      - "scripts/plugin-sync-integration.test.mjs"
+      - ".github/workflows/sync-chatgpt-plugins.yml"
+      - ".github/workflows/plugin-marketplace-ci.yml"
+      - "plugin.json"
+  push:
+    branches:
+      - main
+    paths:
+      - ".agents/plugins/**"
+      - "plugins/**"
+      - "skills/**"
+      - "scripts/plugin-sync-detect.mjs"
+      - "scripts/plugin-sync-detect.test.mjs"
+      - "scripts/marketplace-validation.test.mjs"
+      - "scripts/plugin-sync-integration.test.mjs"
+      - ".github/workflows/sync-chatgpt-plugins.yml"
+      - ".github/workflows/plugin-marketplace-ci.yml"
+      - "plugin.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check scripts/plugin-sync-detect.mjs
+          node --check scripts/plugin-sync-detect.test.mjs
+          node --check scripts/marketplace-validation.test.mjs
+          node --check scripts/plugin-sync-integration.test.mjs
+      - name: Test synchronization and package manifests
+        run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
