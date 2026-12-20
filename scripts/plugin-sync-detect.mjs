@@ -103,7 +103,10 @@ export async function syncPluginPackages(root, previousState, current, syncedAt 
   const versions = {};
   for (const [name, config] of Object.entries(PLUGINS)) {
     const manifest = JSON.parse(await readFile(path.join(root, config.manifest), "utf8"));
-    if (manifest.name !== name) throw new Error("Plugin identity mismatch for " + name);
+    const expectedManifestName = name.replaceAll("_", "-");
+    if (manifest.name !== expectedManifestName) {
+      throw new Error("Plugin identity mismatch for " + name + ": expected " + expectedManifestName + ", received " + manifest.name);
+    }
     versions[name] = manifest.version;
     await syncSkills(root, name);
   }
