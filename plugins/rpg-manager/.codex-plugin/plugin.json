@@ -1,0 +1,18 @@
+{
+  "apps": "./.app.json",
+  "author": {
+    "name": "App developer"
+  },
+  "description": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP.",
+  "interface": {
+    "capabilities": [],
+    "category": "Other",
+    "defaultPrompt": null,
+    "developerName": "App developer",
+    "displayName": "RPG Manager",
+    "longDescription": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP.",
+    "shortDescription": "Assistant de développement du projet RPG Manager. Permet de consulter, analyser et modifier le dépôt GitHub dasbap/jeux_RPG via des outils MCP."
+  },
+  "name": "dev-6b26d624ebe8819192959be36b4427bc",
+  "version": "1.0.1"
+}
