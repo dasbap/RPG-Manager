@@ -235,8 +235,21 @@ jobs:
         run: |
           tag="marketplace-overlay-v$VERSION"
           archive="dist/rpg-manager-local-marketplace-overlay-v$VERSION.zip"
-          if ! gh release view "$tag" >/dev/null 2>&1; then
+
+          if is_draft="$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null)"; then
+            if [[ "$is_draft" != "true" ]]; then
+              echo "Release $tag is already published; refusing to replace its assets." >&2
+              exit 1
+            fi
+          else
             gh release create "$tag" --draft --target "$GITHUB_SHA" --title "RPG Manager Local Marketplace overlay v$VERSION" --notes "Plugin Creator-ready overlay package generated from commit $GITHUB_SHA."
           fi
+
+          is_draft="$(gh release view "$tag" --json isDraft --jq '.isDraft')"
+          if [[ "$is_draft" != "true" ]]; then
+            echo "Release $tag is no longer a draft; refusing to replace its assets." >&2
+            exit 1
+          fi
+
           gh release upload "$tag" "$archive" --clobber
           gh release view "$tag" --json isDraft,tagName,assets
