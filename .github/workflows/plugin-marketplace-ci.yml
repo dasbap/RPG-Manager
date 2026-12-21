@@ -156,7 +156,7 @@ jobs:
   publish-rpg-manager-local-overlay:
     name: Publish Marketplace overlay draft release
     needs: build-rpg-manager-local-overlay
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
