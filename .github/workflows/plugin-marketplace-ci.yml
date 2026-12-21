@@ -1,6 +1,7 @@
 name: Plugin Marketplace CI
 
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -58,3 +59,184 @@ jobs:
           node --check scripts/plugin-sync-integration.test.mjs
       - name: Test synchronization, version guard and package manifests
         run: node --test scripts/plugin-sync-detect.test.mjs scripts/plugin-version-bump-guard.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
+
+  build-rpg-manager-local-overlay:
+    name: Build RPG Manager Local Marketplace overlay
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and validate ZIP overlay
+        id: package
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          root = Path("plugins/rpg-manager-local")
+          manifest_path = root / ".codex-plugin" / "plugin.json"
+          app_path = root / ".app.json"
+          skill_path = root / "skills" / "rpg-manager-local-marketplace-release" / "SKILL.md"
+
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          app_config = json.loads(app_path.read_text(encoding="utf-8"))
+          skill = skill_path.read_text(encoding="utf-8")
+
+          version = manifest.get("version", "")
+          if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
+              raise SystemExit(f"Invalid semantic version: {version!r}")
+          if manifest.get("name") != "rpg-manager-local":
+              raise SystemExit("Unexpected technical plugin name")
+          if manifest.get("apps") != "./.app.json":
+              raise SystemExit("Manifest no longer points to .app.json")
+          if manifest.get("skills") != "./skills/":
+              raise SystemExit("Manifest no longer points to ./skills/")
+
+          apps = app_config.get("apps", {})
+          if len(apps) != 1:
+              raise SystemExit("Expected exactly one preserved App binding")
+          package_name, app = next(iter(apps.items()))
+          app_id = app.get("id", "")
+          if not package_name.startswith("dev-") or not app_id.startswith("asdk_app_"):
+              raise SystemExit("Unexpected App binding format")
+          if package_name.removeprefix("dev-") != app_id.removeprefix("asdk_app_"):
+              raise SystemExit("App package binding and App ID do not match")
+
+          if not skill.startswith("---\n"):
+              raise SystemExit("Marketplace skill has no YAML frontmatter")
+          frontmatter_end = skill.find("\n---\n", 4)
+          if frontmatter_end < 0:
+              raise SystemExit("Marketplace skill frontmatter is not closed")
+          frontmatter = skill[4:frontmatter_end]
+          if not re.search(r"(?m)^name:\s*rpg-manager-local-marketplace-release\s*$", frontmatter):
+              raise SystemExit("Marketplace skill name is invalid or quoted unexpectedly")
+          if len(skill.strip()) < 500:
+              raise SystemExit("Marketplace skill content appears incomplete")
+
+          output = Path("dist")
+          if output.exists():
+              shutil.rmtree(output)
+          output.mkdir(parents=True)
+          archive = output / f"rpg-manager-local-marketplace-overlay-v{version}.zip"
+          entries = {
+              ".codex-plugin/plugin.json": manifest_path,
+              "skills/rpg-manager-local-marketplace-release/SKILL.md": skill_path,
+          }
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
+              for archive_path, source_path in entries.items():
+                  package.write(source_path, archive_path)
+
+          with zipfile.ZipFile(archive, "r") as package:
+              actual = set(package.namelist())
+              if actual != set(entries):
+                  raise SystemExit(f"Unexpected archive entries: {sorted(actual)}")
+              json.loads(package.read(".codex-plugin/plugin.json"))
+              package.read("skills/rpg-manager-local-marketplace-release/SKILL.md")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output_file:
+              output_file.write(f"version={version}\n")
+              output_file.write(f"archive={archive.as_posix()}\n")
+
+          print(f"Validated overlay v{version}: {archive}")
+          print("\n".join(sorted(entries)))
+
+  publish-rpg-manager-local-overlay:
+    name: Publish Marketplace overlay draft release
+    needs: build-rpg-manager-local-overlay
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Rebuild validated overlay
+        id: package
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import re
+          import shutil
+          import zipfile
+          from pathlib import Path
+
+          root = Path("plugins/rpg-manager-local")
+          manifest_path = root / ".codex-plugin" / "plugin.json"
+          app_path = root / ".app.json"
+          skill_path = root / "skills" / "rpg-manager-local-marketplace-release" / "SKILL.md"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          app_config = json.loads(app_path.read_text(encoding="utf-8"))
+          skill = skill_path.read_text(encoding="utf-8")
+          version = manifest.get("version", "")
+
+          if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", version):
+              raise SystemExit(f"Invalid semantic version: {version!r}")
+          if manifest.get("name") != "rpg-manager-local" or manifest.get("apps") != "./.app.json" or manifest.get("skills") != "./skills/":
+              raise SystemExit("Unexpected plugin manifest identity or paths")
+          apps = app_config.get("apps", {})
+          if len(apps) != 1:
+              raise SystemExit("Expected exactly one preserved App binding")
+          package_name, app = next(iter(apps.items()))
+          app_id = app.get("id", "")
+          if not package_name.startswith("dev-") or not app_id.startswith("asdk_app_") or package_name.removeprefix("dev-") != app_id.removeprefix("asdk_app_"):
+              raise SystemExit("Unexpected App binding format")
+          if not skill.startswith("---\n") or "\n---\n" not in skill[4:]:
+              raise SystemExit("Marketplace skill frontmatter is invalid")
+          if not re.search(r"(?m)^name:\s*rpg-manager-local-marketplace-release\s*$", skill[4:skill.find("\n---\n", 4)]):
+              raise SystemExit("Marketplace skill name is invalid")
+          if len(skill.strip()) < 500:
+              raise SystemExit("Marketplace skill content appears incomplete")
+
+          output = Path("dist")
+          if output.exists():
+              shutil.rmtree(output)
+          output.mkdir(parents=True)
+          archive = output / f"rpg-manager-local-marketplace-overlay-v{version}.zip"
+          entries = {
+              ".codex-plugin/plugin.json": manifest_path,
+              "skills/rpg-manager-local-marketplace-release/SKILL.md": skill_path,
+          }
+          with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as package:
+              for archive_path, source_path in entries.items():
+                  package.write(source_path, archive_path)
+          with zipfile.ZipFile(archive, "r") as package:
+              if set(package.namelist()) != set(entries):
+                  raise SystemExit("Archive contains an unexpected file set")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output_file:
+              output_file.write(f"version={version}\n")
+              output_file.write(f"archive={archive.as_posix()}\n")
+          PY
+
+      - name: Create or update draft release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build-rpg-manager-local-overlay.outputs.version }}
+        run: |
+          tag="marketplace-overlay-v$VERSION"
+          archive="dist/rpg-manager-local-marketplace-overlay-v$VERSION.zip"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" --title "RPG Manager Local Marketplace overlay v$VERSION" --notes "Plugin Creator-ready overlay package generated from commit $GITHUB_SHA."
+          fi
+          gh release upload "$tag" "$archive" --clobber
+          gh release view "$tag" --json isDraft,tagName,assets
