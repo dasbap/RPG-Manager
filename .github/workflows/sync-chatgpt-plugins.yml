@@ -9,14 +9,16 @@ on:
       - "skills/**"
       - "scripts/plugin-sync-detect.mjs"
       - ".github/workflows/sync-chatgpt-plugins.yml"
+      - ".github/plugin-sync-state.json"
+      - ".agents/plugins/**"
+      - "plugins/**"
       - "plugin.json"
-      - "plugins/rpg-manager-local/.codex-plugin/plugin.json"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: chatgpt-marketplace-sync
@@ -25,6 +27,9 @@ concurrency:
 jobs:
   synchronize:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,14 +82,20 @@ jobs:
       - name: Validate synchronized packages
         run: node --test scripts/plugin-sync-detect.test.mjs scripts/marketplace-validation.test.mjs scripts/plugin-sync-integration.test.mjs
 
-      - name: Commit Marketplace package updates
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add plugins .agents/plugins/marketplace.json .github/plugin-sync-state.json plugin-sync-report.json
-          if git diff --cached --quiet; then
-            echo "Marketplace packages are already current."
-          else
-            git commit -m "chore(marketplace): synchronize plugin packages"
-            git push origin HEAD:main
-          fi
+      - name: Open or update Marketplace synchronization pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/marketplace-sync
+          delete-branch: false
+          commit-message: "chore(marketplace): synchronize plugin packages"
+          title: "chore(marketplace): synchronize plugin packages"
+          body: |
+            Automated synchronization of ChatGPT Marketplace package contents and source fingerprints.
+
+            This change is proposed through a pull request so repository branch rules remain effective. Review the generated version changes and package validation before merging.
+          add-paths: |
+            plugins
+            .agents/plugins/marketplace.json
+            .github/plugin-sync-state.json
+            plugin-sync-report.json
